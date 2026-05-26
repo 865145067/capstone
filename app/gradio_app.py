@@ -373,6 +373,34 @@ def run_webcam_g2t(video_file, gesture_backend: str, top_k: int):
         return "", str(e)
 
 
+def run_primary_gesture_demo(source_path: str, return_speech: bool, top_k: int):
+    text, _, top_candidates, meta = router.gesture_to_text_or_speech(
+        source_path,
+        False,
+        top_k=int(top_k),
+        gesture_backend="wlasl_rule_rerank",
+    )
+    speech_path = ""
+    if return_speech and text:
+        try:
+            speech_path = tts_service.synthesize(text, provider="local")
+        except Exception as e:
+            meta = ((meta or "").strip() + f" | local_tts_error={e}").strip(" |")
+    return text, speech_path, ", ".join(top_candidates or []), meta or ""
+
+
+def run_primary_text_to_speech(text: str):
+    return run_text_to_speech(text, "local", False)
+
+
+def run_primary_text_to_gesture(text: str):
+    return run_text_to_gesture(text, "retrieval_dm70")
+
+
+def run_primary_webcam_g2t(video_file, top_k: int):
+    return run_webcam_g2t(video_file, "wlasl_rule_rerank", top_k)
+
+
 def run_t2g_reports(sentences_path: str, lexicon_path: str):
     root = Path(__file__).resolve().parents[1]
     py = sys.executable
@@ -635,7 +663,7 @@ with gr.Blocks(title="Capstone Multimodal Demo") as demo:
           <p>
             The interface below brings together the trained WLASL30 gesture recognizer,
             Whisper speech transcription, TTS playback, and retrieval-based text-to-gesture rendering.
-            It is designed for live demos, ablation comparison, and thesis screenshots rather than only raw debugging.
+            It is designed for stable live demos and thesis screenshots rather than internal debugging dashboards.
           </p>
           <div class="metric-strip">
             <div class="metric-pill"><span>Gesture to Text</span><strong>WLASL30 + rerank</strong></div>
@@ -646,30 +674,22 @@ with gr.Blocks(title="Capstone Multimodal Demo") as demo:
         </section>
         """
     )
-    openai_env = gr.Textbox(
-        label="API Status (loaded on startup)",
-        value=_openai_env_status(),
-        lines=3,
-        interactive=False,
-        elem_classes=["status-strip"],
-    )
     with gr.Tabs() as app_tabs:
         with gr.Tab("Gesture -> Text/Speech"):
-            g_default_samples = _gesture_sample_videos("wlasl_rule_rerank")
+            g_default_samples = _WLASL_SAMPLE_VIDEOS or _DM70_SAMPLE_VIDEOS
             g_default_path = g_default_samples[0] if g_default_samples else ""
-            g_help = gr.Markdown(_gesture_backend_help("wlasl_rule_rerank"), elem_classes=["soft-card"])
-            g_backend = gr.Dropdown(
-                label="Gesture recognition backend",
-                choices=_GESTURE_BACKENDS,
-                value="wlasl_rule_rerank",
+            gr.Markdown(
+                "**Backend:** `wlasl_rule_rerank`  \n"
+                "This demo uses the trained WLASL30 `holisticfocusv2 + lr_gate rerank` pipeline only.  \n"
+                "Use the sample selector for stable thesis examples, or paste your own isolated sign clip path below.",
+                elem_classes=["soft-card"],
             )
             gr.Markdown(
-                "This tab is the primary gesture-to-text demo surface. By default it uses the trained WLASL30 `wlasl_rule_rerank` pipeline, "
-                "while the DailyMoth `ssvp_manifest` baseline and the `legacy` fallback remain available for comparison. "
-                "Use the quick-pick samples for stable thesis screenshots, then switch to your own clips."
+                "This is the primary gesture-to-text demo surface used for the main trained result. "
+                "The interface is intentionally narrowed to the deployed gesture backend so the output stays consistent during demonstration."
             )
             g_pick = gr.Dropdown(
-                label=_gesture_picker_label("wlasl_rule_rerank"),
+                label="Sample clip selector: WLASL test set",
                 choices=(g_default_samples if g_default_samples else ["(no local samples found)"]),
                 value=(g_default_path if g_default_path else None),
                 allow_custom_value=True,
@@ -688,11 +708,6 @@ with gr.Blocks(title="Capstone Multimodal Demo") as demo:
             g_speech = gr.Textbox(label="Generated speech file")
             g_top = gr.Textbox(label="Candidate list")
             g_meta = gr.Textbox(label="Inference notes", lines=3)
-            g_backend.change(
-                _update_gesture_picker,
-                inputs=[g_backend],
-                outputs=[g_pick, g_path, g_in_prev, g_help],
-            )
             g_pick.change(lambda p: p, inputs=[g_pick], outputs=[g_path])
             g_path.change(
                 lambda p: p if (p and Path(p).is_file()) else None,
@@ -700,8 +715,8 @@ with gr.Blocks(title="Capstone Multimodal Demo") as demo:
                 outputs=[g_in_prev],
             )
             g_btn.click(
-                run_gesture_to_text,
-                inputs=[g_path, g_tts, g_backend, g_topk],
+                run_primary_gesture_demo,
+                inputs=[g_path, g_tts, g_topk],
                 outputs=[g_text, g_speech, g_top, g_meta],
             )
     
@@ -712,109 +727,61 @@ with gr.Blocks(title="Capstone Multimodal Demo") as demo:
     
             demo.load(_boot_g_preview, outputs=[g_in_prev])
     
-        with gr.Tab("Speech -> Text (Microphone Real-time)"):
-            mic = gr.Audio(sources="microphone", type="numpy", label="Live microphone input (English)")
-            stream_state = gr.State(value=_init_stream_state())
-            transcript = gr.Textbox(label="Incremental transcript", lines=6)
-    
-            mic.stream(
-                fn=transcribe_stream_handler,
-                inputs=[mic, stream_state, transcript],
-                outputs=[stream_state, transcript],
-                time_limit=60,
-                stream_every=1,
+        with gr.Tab("Speech -> Text"):
+            gr.Markdown(
+                "Record or upload a short English audio clip, then run one-shot Whisper transcription. "
+                "This avoids the instability of live streaming callbacks while keeping the speech-to-text path usable in demos."
             )
-    
-            def clear_stream():
-                return _init_stream_state(), ""
-    
-            oneshot_btn = gr.Button("Process Current Recording")
-            oneshot_btn.click(
+            s_audio = gr.Audio(
+                sources=["microphone", "upload"],
+                type="filepath",
+                label="Speech input",
+            )
+            s_text = gr.Textbox(label="Recognition result", lines=6)
+            s_btn = gr.Button("Transcribe Audio", variant="primary")
+            s_btn.click(
                 fn=transcribe_once_handler,
-                inputs=[mic, transcript],
-                outputs=[transcript],
+                inputs=[s_audio, s_text],
+                outputs=[s_text],
             )
-    
-            clear_btn = gr.Button("Reset Transcript")
-            clear_btn.click(fn=clear_stream, inputs=[], outputs=[stream_state, transcript])
-    
-        with gr.Tab("Speech -> Text (File Path)"):
-            s_path = gr.Textbox(label="Audio file path")
-            s_btn = gr.Button("Transcribe File")
-            s_text = gr.Textbox(label="Recognition result")
-            s_btn.click(run_speech_to_text, inputs=[s_path], outputs=[s_text])
-    
+
         with gr.Tab("Text -> Speech"):
             gr.Markdown(
-                "Choose **OpenAI** for cloud synthesis or **Local** for pyttsx3. Output is written to a temporary WAV file. "
-                "Long inputs are chunked and concatenated with ffmpeg when available. For defense demos, the most reliable setting is short text with streaming disabled. "
-                "If OpenAI credentials are missing or the request times out, the app can fall back to the local engine."
-            )
-            ts_provider = gr.Radio(
-                choices=["openai", "local"],
-                value="openai",
-                label="Speech synthesis backend",
-            )
-            ts_stream = gr.Checkbox(
-                value=False,
-                label="OpenAI streaming transport (usually keep off; ignored for local)",
+                "This demo uses the local pyttsx3 engine only so synthesis remains stable without any cloud dependency. "
+                "Output is written to a temporary WAV file for immediate playback."
             )
             ts_text = gr.Textbox(label="Text for synthesis", lines=4, placeholder="Type English text here...")
-            with gr.Row():
-                ts_btn = gr.Button("Generate Speech", variant="primary")
-                ts_cancel = gr.Button("Cancel Synthesis")
+            ts_btn = gr.Button("Generate Speech", variant="primary")
             ts_audio = gr.Audio(label="Generated audio", type="filepath")
             ts_path = gr.Textbox(label="Output file path (hidden)", visible=False)
             ts_backend = gr.Textbox(label="Backend used", interactive=False)
             ts_evt = ts_btn.click(
-                run_text_to_speech,
-                inputs=[ts_text, ts_provider, ts_stream],
+                run_primary_text_to_speech,
+                inputs=[ts_text],
                 outputs=[ts_audio, ts_path, ts_backend],
             )
-            ts_cancel.click(fn=None, inputs=None, outputs=None, cancels=[ts_evt], queue=False)
-    
+
         with gr.Tab("Text -> Gesture"):
             gr.Markdown(
-                "This module is a retrieval-style visual response backend rather than a generative sign model. "
-                "`retrieval_dm70` returns the closest single clip, `llm_multiretrieve_dm70` splits a sentence and stitches multiple clips, "
-                "and `text_to_pose_preview` shows a lightweight pose visualization. "
-                "For live demos, start with `retrieval_dm70` because it is the fastest and most stable mode."
-            )
-            t2g_mode = gr.Dropdown(
-                label="Gesture rendering backend",
-                choices=[
-                    "llm_multiretrieve_dm70",
-                    "retrieval_dm70",
-                    "text_to_pose_preview",
-                ],
-                value="retrieval_dm70",
+                "This demo uses the retrieval-based DailyMoth backend only. "
+                "It returns the closest matching clip from the dataset and is the most stable text-to-gesture path in the project."
             )
             t_text = gr.Textbox(
                 label="Input sentence",
                 value="Floods hit Yellowstone. Roads were closed. Many tourists were affected.",
                 lines=3,
             )
-            with gr.Row():
-                t_btn = gr.Button("Render Gesture Video", variant="primary")
-                t_cancel = gr.Button("Cancel Render")
+            t_btn = gr.Button("Render Gesture Video", variant="primary")
             t_video = gr.Video(label="Rendered video", height=320)
             t_match = gr.Textbox(label="Render notes", lines=8)
             t2g_evt = t_btn.click(
-                run_text_to_gesture, inputs=[t_text, t2g_mode], outputs=[t_video, t_match]
+                run_primary_text_to_gesture, inputs=[t_text], outputs=[t_video, t_match]
             )
-            t_cancel.click(
-                fn=None,
-                inputs=None,
-                outputs=None,
-                cancels=[t2g_evt],
-                queue=False,
-            )
-    
+
         with gr.Tab("Gesture -> Text (Webcam / upload)"):
             gr.Markdown(
                 "Upload or record a short clip, then run the same gesture pipeline used in the main demo tab. "
-                "This view is designed for live input and quick fallback testing. For the trained result, keep "
-                "`wlasl_rule_rerank` selected. The `ssvp_manifest` baseline and `legacy` route remain available for comparison."
+                "This view is designed for live input and quick fallback testing, and it uses the deployed `wlasl_rule_rerank` backend only."
             )
             w_vid = gr.Video(
                 label="Live or uploaded clip",
@@ -823,72 +790,17 @@ with gr.Blocks(title="Capstone Multimodal Demo") as demo:
                 height=260,
             )
             w_help = gr.Markdown(
-                "For the trained pipeline, keep `wlasl_rule_rerank` selected. "
                 "The first run may take longer while the cached classifiers warm up.",
                 elem_classes=["soft-card"],
             )
-            with gr.Row():
-                w_backend = gr.Dropdown(
-                    label="Gesture recognition backend",
-                    choices=_GESTURE_BACKENDS,
-                    value="wlasl_rule_rerank",
-                )
-                w_topk = gr.Slider(label="Candidate list size", minimum=1, maximum=5, step=1, value=5)
+            w_topk = gr.Slider(label="Candidate list size", minimum=1, maximum=5, step=1, value=5)
             with gr.Row():
                 w_btn = gr.Button("Run Live Recognition", variant="primary")
                 w_cancel = gr.Button("Cancel Recognition")
             w_text = gr.Textbox(label="Recognition result", lines=5)
             w_meta = gr.Textbox(label="Inference notes", lines=8)
-            w_evt = w_btn.click(run_webcam_g2t, inputs=[w_vid, w_backend, w_topk], outputs=[w_text, w_meta])
+            w_evt = w_btn.click(run_primary_webcam_g2t, inputs=[w_vid, w_topk], outputs=[w_text, w_meta])
             w_cancel.click(fn=None, inputs=None, outputs=None, cancels=[w_evt], queue=False)
-    
-        with gr.Tab("T2G Repro Dashboard"):
-            rep_sent = gr.Textbox(
-                label="Sentence list path",
-                value="D:/capstone/capstone/configs/repro_sentences.txt",
-            )
-            rep_lex = gr.Textbox(
-                label="Lexicon file path",
-                value="D:/capstone/capstone/configs/t2g_lexicon.sample.json",
-            )
-            rep_btn = gr.Button("Run Dashboard Checks")
-            rep_status = gr.Textbox(label="Dashboard summary")
-            rep_detail = gr.Textbox(label="Dashboard details", lines=12)
-            rep_cov = gr.Textbox(label="Coverage report path")
-            rep_repro = gr.Textbox(label="Reproduction report path")
-            rep_btn.click(
-                run_t2g_reports,
-                inputs=[rep_sent, rep_lex],
-                outputs=[rep_status, rep_detail, rep_cov, rep_repro],
-            )
-    
-        with gr.Tab("SSVP Feature Dashboard"):
-            ssvp_data = gr.Textbox(
-                label="SSVP dataset root",
-                value="D:/capstone_data/dailymoth/dailymoth-70h/blurred_clips",
-            )
-            ssvp_out = gr.Textbox(
-                label="SSVP feature cache root",
-                value="D:/capstone_data/ssvp_features_dm70_full_cpu",
-            )
-            ssvp_split = gr.Dropdown(
-                choices=["train", "val", "test"],
-                value="train",
-                label="Dataset split",
-            )
-            ssvp_btn = gr.Button("Refresh Dashboard")
-            ssvp_state = gr.Textbox(label="Status summary")
-            ssvp_detail = gr.Textbox(label="Status details", lines=14)
-            ssvp_verify = gr.Textbox(label="Verification report path")
-            ssvp_progress = gr.Textbox(label="Progress report path")
-            ssvp_cmd = gr.Textbox(label="Extraction command template", lines=4)
-            ssvp_btn.click(
-                run_ssvp_feature_status,
-                inputs=[ssvp_data, ssvp_out, ssvp_split],
-                outputs=[ssvp_state, ssvp_detail, ssvp_verify, ssvp_progress, ssvp_cmd],
-            )
-
-    demo.load(_openai_env_status, outputs=[openai_env])
 
     app_tabs.select(
         fn=None,
