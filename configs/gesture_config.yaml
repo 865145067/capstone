@@ -1,0 +1,39 @@
+model_name: videomae_hf
+# WLASL-only: metadata path is resolved vs ``wlasl_data_root`` (so ASL Citizen data_root does not break paths).
+# Pruned source file: ``WLASL_v0.3.json``; frequency-sorted inference file: ``WLASL_v0.3.freq_desc.json``.
+wlasl_data_root: D:/capstone_data/wlasl
+wlasl_json: wlasl_repo/start_kit/WLASL_v0.3.json
+wlasl_rule_json: wlasl_repo/start_kit/WLASL_v0.3.freq_desc.json
+# Gesture->text backend: wlasl_rule_rerank | legacy (VideoMAE/CNN/etc.) | ssvp_manifest | ssvp_wsl
+# wlasl_rule_rerank: WLASL30 holisticfocusv2 + lr_gate rerank (official test top-1 70.59%).
+# ssvp_manifest: English caption from demo manifest (matches extracted .pt ids).
+# ssvp_wsl: SignT5 generate via WSL (needs translation_checkpoint in configs/ssvp_g2t_config.yaml).
+g2t_backend: wlasl_rule_rerank
+inference_mode: model
+device: auto
+checkpoint_path: null
+data_root: D:/capstone_data/asl_citizen
+dataset_name: aslcitizen
+input_size: 224
+num_classes: 2731
+sequence_length: 32
+batch_size: 8
+learning_rate: 0.0001
+
+# Runtime settings for the WLASL rule-rerank backend.
+wlasl_rule_top_k_classes: 30
+wlasl_rule_input_size: 160
+wlasl_rule_sequence_length: 16
+wlasl_rule_sample_frames: 12
+wlasl_rule_target_model: lr
+wlasl_rule_margin_max: 0.04
+wlasl_rule_target_conf_min: 0.35
+wlasl_rule_topk_gate: 3
+wlasl_rule_require_alt_agree: true
+wlasl_rule_class_filter:
+  - thin
+  - cool
+  - cousin
+  - bed
+  - later
+  - apple

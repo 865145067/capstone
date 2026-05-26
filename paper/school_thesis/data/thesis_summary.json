@@ -1,0 +1,16 @@
+{
+  "title": "Resource-Constrained Multimodal Speech-Gesture Communication System",
+  "final_benchmark": {
+    "subset": "WLASL30 freq-desc",
+    "train": 301,
+    "val": 73,
+    "test": 51,
+    "method": "HolisticFocusV2 + confidence-aware rerank",
+    "val_top1": 61.64,
+    "test_top1": 70.59
+  },
+  "auxiliary_results": {
+    "wlasl20_best_test": 70.59,
+    "wlasl50_best_test": 45.12
+  }
+}

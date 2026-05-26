@@ -1,0 +1,34 @@
+model_name: text_to_pose_baseline
+# auto | cuda | cpu
+device: auto
+checkpoint_path: null
+# Text -> gesture:
+#   retrieval_dm70 — single best DailyMoth clip by caption similarity.
+#   llm_multiretrieve_dm70 — LLM splits text → multiple retrievals → ffmpeg concat (needs OPENAI_API_KEY).
+#   text_to_pose_preview — skeleton-style MP4 from TextToPoseModel (checkpoint optional) or sinusoid demo.
+#   lexicon_video — tiny word clips (toy).
+t2g_backend: llm_multiretrieve_dm70
+t2g_llm_split: true
+# Max retrieval coverage: full DailyMoth blurred train (~41k captions + mp4 under videos/).
+# Smaller demo: dm70_demo_300 (300 clips) — swap paths if you need faster Gradio startup.
+t2g_retrieval_manifest: D:/capstone_data/dailymoth/dailymoth-70h/blurred_clips/manifests/train.tsv
+t2g_retrieval_videos_root: D:/capstone_data/dailymoth/dailymoth-70h/blurred_clips/videos
+# Below this similarity, retrieval refuses (avoids nonsense matches e.g. "hello" → unrelated caption).
+t2g_retrieval_min_score: 0.28
+# Optional word-level manifest (e.g. pipelines/build_wlasl_word_manifest.py): for short English queries
+# (≤ t2g_word_max_query_words), try this before DailyMoth so "how" / "you" map to gloss clips, not long captions.
+t2g_word_manifest: D:/capstone_data/t2g_wlasl_words/train.tsv
+t2g_word_videos_root: D:/capstone_data/wlasl/huggingface/data
+t2g_word_max_query_words: 2
+t2g_word_min_score: 0.15
+t2g_lexicon_json: D:/capstone/capstone/configs/t2g_lexicon.sample.json
+t2g_clips_root: D:/capstone/capstone/data/t2g_clips
+# How2Sign or custom root when training generation (full RGB is huge; add manually if needed)
+data_root: D:/capstone_data/how2sign
+hf_model_name: distilbert-base-uncased
+freeze_text_encoder: true
+max_text_tokens: 128
+max_pose_steps: 120
+pose_dim: 75
+batch_size: 8
+learning_rate: 0.0001

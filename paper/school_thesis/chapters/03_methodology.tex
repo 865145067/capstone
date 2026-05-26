@@ -1,0 +1,138 @@
+\chapter{Methodology and Theory of Work}
+
+\section{System Modelling and Requirement Analysis}
+\subsection{Functional Requirements and Multimodal Pathways}
+The final system follows the original multimodal communication proposal. In the implemented prototype, the four primary user-facing functions are gesture-to-text, speech-to-text, text-to-speech, and text-to-gesture. Spoken feedback for recognized gestures is also available by sending gesture-to-text output into the text-to-speech branch. Together, these functions define the user-facing logic of the project.
+
+As shown in Fig.~\ref{fig:system_overview_school}, the deployed system uses a service-oriented architecture. FastAPI exposes the core back-end services, while Gradio provides the front end for uploads, sample media, microphone input, result inspection, and gesture rendering. Each pathway uses a different backend, but the interface presents them as one system.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{system_overview_custom.png}
+    \caption{Overall system architecture.}
+    \label{fig:system_overview_school}
+\end{figure}
+\FloatBarrier
+
+Table~\ref{tab:system_paths_school} summarizes the implemented pathways and their back-end realization. This matters because the thesis is not a gesture-only study. Gesture understanding receives the most optimization effort, but the deployed system still reflects the wider communication goal set out in the proposal.
+
+\begin{table}[H]
+    \centering
+    \footnotesize
+    \setlength{\tabcolsep}{4pt}
+    \renewcommand{\arraystretch}{1.15}
+    \begin{tabular}{>{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}p{2.4cm} >{\raggedright\arraybackslash}p{3.8cm} >{\raggedright\arraybackslash}p{4.4cm}}
+        \toprule
+        Input & Output & Implemented backend & Returned result \\
+        \midrule
+        Gesture & Text & WLASL30 HolisticFocusV2 + rerank & Predicted gloss label, candidate classes, and inference notes in the interface \\
+        Text & Speech & Local or OpenAI-compatible text-to-speech & Spoken audio generated from user text or recognized text \\
+        Speech & Text & Whisper ASR & Spoken transcript returned in the interface and API output \\
+        Text & Gesture video & Caption-based sign-clip retrieval & Retrieved sign clip for demonstration-oriented rendering \\
+        \bottomrule
+    \end{tabular}
+    \caption{Implemented multimodal pathways.}
+    \label{tab:system_paths_school}
+\end{table}
+
+\subsection{\rev{System Workflow and Integrated Operating Logic}}
+\rev{The implemented workflow begins at the Gradio front end, where the user supplies a gesture clip, an audio file, or a text prompt. The selected modality is then routed through the same Python application stack: Gradio captures the request, the router dispatches it to the appropriate service, FastAPI-compatible service methods execute the selected inference path, and the returned result is pushed back to the interface. This integrated workflow matters because the project is not only an offline benchmark. The same deployed logic used for screenshots and local demonstrations is also the logic analyzed in the thesis.}
+
+\begin{revblock}
+\begin{enumerate}
+    \item The front end receives one of four supported input types: gesture video, speech audio, plain text for speech synthesis, or plain text for gesture retrieval.
+    \item The \texttt{MultimodalRouter} dispatches the request to the gesture, speech, text-to-speech, or text-to-gesture service without changing the user-facing interface structure.
+    \item The gesture service loads the configured WLASL30 backend and returns a final label together with candidate classes and inference notes; the speech service returns a transcript; the text-to-speech service returns an audio file path; and the text-to-gesture service returns a retrieved video path plus retrieval notes.
+    \item The response is written back into the same interface so that the implementation, the screenshots, and the reported outputs all reflect one operating architecture rather than disconnected scripts.
+\end{enumerate}
+\end{revblock}
+
+\profresponse{The supervisor noted that the thesis had not clearly shown the design or workflow of the implemented system.}{This revision adds an explicit service-level workflow that connects the front end, router, API-style services, and modality-specific back ends. The text also clarifies that the contribution is an implemented operating architecture built from existing APIs and custom gesture logic, not an unsupported claim of inventing every subsystem from scratch.}
+
+\subsection{Curated WLASL Benchmark}
+The main trainable benchmark used in this thesis is derived from WLASL~\cite{li2020wlasl}. Rather than treating the original metadata as automatically identical to the local training corpus, the thesis first verifies which video instances are genuinely preserved and readable in the project environment. Metadata entries whose video files are absent or unusable are removed from the working benchmark. The remaining classes are then sorted by sample frequency.
+
+This process yields a frequency-descending series of local benchmarks that support stable comparison across different vocabulary sizes. The principal benchmark for the final deployed gesture recognizer is WLASL30, which contains 301 training samples, 73 validation samples, and 51 test samples after verification. \rev{The final retained benchmark contains 30 class labels, and the full label list is reproduced in Appendix~A so that the trained classifier, the confusion matrix, and the deployed interface can be interpreted against the same vocabulary.} Because the same verified sample pool is used for training, evaluation, and deployed inference, the reported results correspond directly to the working system.
+
+\section{Gesture-Understanding Branch}
+\subsection{Landmark-Driven Feature Extraction}
+The gesture-understanding branch begins by decoding each video and uniformly sampling a short frame sequence. Early experiments explored generic RGB representations and pooled deep visual embeddings, but the final method relies on body and hand structure extracted through MediaPipe, MediaPipe Hands, and BlazePose Holistic~\cite{lugaresi2019mediapipe,zhang2020mediapipehands,grishchenko2022blazepose}. This choice reflects a simple observation: isolated sign recognition depends heavily on hand shape, body-relative position, and short-range motion, not on appearance alone.
+
+The final descriptor, referred to in this thesis as \textbf{HolisticFocusV2}, is not a direct concatenation of raw landmarks. Instead, it reorganizes the available points around cues that are especially relevant to isolated sign discrimination:
+\begin{itemize}
+    \item normalized hand shape and fingertip direction,
+    \item hand position relative to shoulders, elbows, and face,
+    \item left-right hand interaction cues,
+    \item short temporal statistics derived from differences between adjacent frames.
+\end{itemize}
+
+If the processed landmark representation at frame $t$ is denoted by $\mathbf{z}_t$, the final video descriptor is summarized as
+\begin{equation}
+\mathbf{f} = \left[\mu(\mathbf{z}),\ \sigma(\mathbf{z}),\ \max(\mathbf{z}),\ \mu(\Delta \mathbf{z}),\ \sigma(\Delta \mathbf{z}),\ \mu(\Delta^2 \mathbf{z})\right].
+\end{equation}
+This equation emphasizes that the final representation is a compact video-level descriptor built from sign-aware temporal statistics rather than a frame-by-frame raw landmark dump.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{gesture_pipeline_custom_cropped.png}
+    \caption{Gesture-understanding workflow.}
+    \label{fig:gesture_pipeline_school}
+\end{figure}
+\FloatBarrier
+
+\subsection{Classification and Confidence-Aware Rerank}
+Once a HolisticFocusV2 descriptor has been extracted for a video, classification is performed with a class-balanced Random Forest~\cite{breiman2001randomforest}. A tree-based model fits this setting well because the final descriptor is already a curated structured feature vector rather than a raw sequence. During experimentation, repeated swapping among generic machine-learning classifiers produced much smaller gains than redesigning the sign-aware representation itself. That result pushed the work toward representation quality rather than classifier churn.
+
+If $\mathbf{f}$ denotes the final video-level descriptor and the forest contains $T$ trees, the main classifier posterior is written as
+\begin{equation}
+\mathbf{p}_{\text{main}}(c \mid \mathbf{f}) = \frac{1}{T}\sum_{j=1}^{T} p_j(c \mid \mathbf{f}), \qquad
+\hat{y}_{\text{main}} = \arg\max_{c}\ \mathbf{p}_{\text{main}}(c \mid \mathbf{f}).
+\end{equation}
+This expression makes the deployed decision rule explicit: the Random Forest prediction is the class with the highest averaged posterior across trees.
+
+To improve a limited number of low-margin cases, the final system adds a confidence-aware rerank stage. Let $\hat{y}_{\text{main}}$ denote the Random Forest prediction and $\hat{y}_{\text{lr}}$ denote the auxiliary logistic-regression branch used for reranking. The final prediction is
+\begin{equation}
+\hat{y} =
+\begin{cases}
+\hat{y}_{\text{lr}}, & \text{if } m(\mathbf{p}_{\text{main}})\le\tau_m,\ \hat{y}_{\text{alt1}}=\hat{y}_{\text{alt2}}, \\
+& \hat{y}_{\text{lr}} \in \mathrm{TopK}(\mathbf{p}_{\text{main}}),\ \hat{y}_{\text{lr}} \in \mathcal{C}, \\
+\hat{y}_{\text{main}}, & \text{otherwise},
+\end{cases}
+\end{equation}
+where the margin is defined as $m(\mathbf{p}_{\text{main}})=p_{(1)}-p_{(2)}$ for the top two entries of $\mathbf{p}_{\text{main}}$, and $\mathcal{C}$ is a small set of confusion-prone classes identified from validation behavior. This rule is deliberately conservative. It does not replace the main classifier with a large opaque ensemble; instead, it intervenes only on ambiguous cases that satisfy interpretable conditions.
+
+\subsection{\rev{Working Algorithm Linking Eq.~(3.1)--(3.3) to the Deployed System}}
+\begin{profbox}[Algorithm 1. End-to-End Multimodal Operating Algorithm]
+\begin{revblock}
+\begin{enumerate}
+    \item Receive one of the four supported input modalities from the front end.
+    \item If $m=\text{gesture}$, decode the clip, sample frames uniformly, extract landmark vectors $\mathbf{z}_t$, and compute the pooled descriptor $\mathbf{f}$ using Eq.~(3.1).
+    \item Evaluate the Random Forest posterior $\mathbf{p}_{\text{main}}(c \mid \mathbf{f})$ and the main label $\hat{y}_{\text{main}}$ using Eq.~(3.2).
+    \item Compute the top-two posterior margin $m(\mathbf{p}_{\text{main}})$ and apply the conservative rerank rule in Eq.~(3.3); if the low-margin agreement conditions are satisfied, output the reranked label $\hat{y}$, otherwise keep $\hat{y}_{\text{main}}$.
+    \item Return the gesture result to the interface together with candidate labels, confidence notes, and optional spoken output if text-to-speech is requested.
+    \item If $m=\text{speech}$, transcribe the audio with Whisper and return the transcript.
+    \item If $m=\text{text-to-speech}$, synthesize audio from the input text and return the generated waveform path.
+    \item If $m=\text{text-to-gesture}$, retrieve the closest available sign clip and return the rendered video path together with retrieval notes.
+\end{enumerate}
+\end{revblock}
+\end{profbox}
+
+\profresponse{The supervisor requested a working algorithm that combines the full system functionality with the mathematical model in Eq.~(3.1)--(3.3).}{The revision adds an explicit end-to-end operating algorithm. It routes by modality, places landmark pooling, Random Forest posterior computation, and conservative reranking inside the deployed gesture branch, and then reconnects those steps to the speech and retrieval pathways that share the same interface.}
+
+\section{\rev{Multimodal Function Analysis}}
+\subsection{\rev{Gesture-to-Text and Optional Speech Output}}
+\rev{The gesture-to-text function begins with a local video path or uploaded clip. The gesture service decodes the video, applies uniform frame sampling, extracts HolisticFocusV2 landmarks, predicts the gloss label with the final WLASL30 backend, and returns both the final label and the candidate list. If spoken feedback is enabled, the recognized label is forwarded to the text-to-speech service so that the same gesture result can also be played aloud. This route therefore combines the main trained model with one downstream communication function.}
+
+\subsection{\rev{Speech-to-Text}}
+\rev{The speech-to-text function accepts an audio file or microphone stream, normalizes the audio input expected by Whisper, and returns the recognized transcript directly in the interface. This branch is not the main research experiment of the thesis, but it is essential to the multimodal objective because it lets spoken input enter the same communication workflow as gesture and text.}
+
+\subsection{\rev{Text-to-Speech}}
+\rev{The text-to-speech function takes plain text from the user or from another branch such as gesture recognition, then synthesizes spoken output through the configured text-to-speech backend. In implementation terms, this function converts recognition results into audible feedback and therefore supports communication from gesture-oriented input toward speech-oriented listeners.}
+
+\subsection{\rev{Text-to-Gesture Retrieval}}
+\rev{The text-to-gesture function accepts a sentence or short phrase, matches it against caption-aligned sign clips, and returns the retrieved gesture video together with retrieval notes. This branch is intentionally retrieval-based rather than fully generative. The goal is to provide a reliable and interpretable deployed output using real sign clips, while keeping future generative extensions open for later work.}
+
+\profresponse{The supervisor requested analysis of the major functions of the system, including gesture to text, text to speech, text to gesture, and speech to text.}{The revision now separates the four implemented pathways and explains their inputs, processing logic, outputs, and role inside the deployed prototype. This makes the system chapter describe not only the main recognition model but also how the multimodal routes behave in operation.}
+
+\section{Summary}
+The methodology has two layers. At the system level, the project is a multimodal communication platform connecting gesture, speech, and text. At the research level, the central contribution is a landmark-driven gesture-understanding branch built around a curated WLASL benchmark, a HolisticFocusV2 descriptor, a Random Forest classifier, and a confidence-aware rerank stage. \rev{The revised chapter now makes the system workflow explicit, describes the major pathways individually, and links the mathematical model to a complete operating algorithm.} The next chapter shows how these components were implemented and how they performed across the preserved experimental history.

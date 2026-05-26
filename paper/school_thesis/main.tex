@@ -1,0 +1,213 @@
+\documentclass[12pt,oneside]{book}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[a4paper,left=1.5in,right=1in,top=1in,bottom=1in]{geometry}
+\usepackage{setspace}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage{cite}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{caption}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{lastpage}
+\usepackage{longtable}
+\usepackage{tabularx}
+
+\graphicspath{{figures/}}
+\doublespacing
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0pt}
+\setlength{\headheight}{15pt}
+\captionsetup{font=small,labelfont=bf,justification=justified,singlelinecheck=false}
+\captionsetup[figure]{position=bottom,justification=centering,singlelinecheck=true}
+\captionsetup[table]{position=bottom,justification=centering,singlelinecheck=true}
+
+\renewcommand{\contentsname}{Content}
+
+\titleformat{\chapter}[display]
+  {\bfseries\fontsize{20}{24}\selectfont}
+  {Chapter \thechapter.}
+  {12pt}
+  {\fontsize{20}{24}\selectfont}
+\titlespacing*{\chapter}{0pt}{0pt}{28pt}
+
+\titleformat{\section}
+  {\bfseries\fontsize{14}{18}\selectfont}
+  {\thesection.}
+  {0.5em}
+  {}
+
+\titleformat{\subsection}
+  {\bfseries\fontsize{12}{16}\selectfont}
+  {\thesubsection.}
+  {0.5em}
+  {}
+
+\titleformat{\subsubsection}
+  {\bfseries\normalsize}
+  {\thesubsubsection.}
+  {0.5em}
+  {}
+
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+
+\renewcommand{\cfttoctitlefont}{\hfill\bfseries\Large}
+\renewcommand{\cftaftertoctitle}{\hfill}
+\renewcommand{\cftloftitlefont}{\hfill\bfseries\Large}
+\renewcommand{\cftafterloftitle}{\hfill}
+\renewcommand{\cftlottitlefont}{\hfill\bfseries\Large}
+\renewcommand{\cftafterlottitle}{\hfill}
+
+\fancypagestyle{thesisstyle}{
+  \fancyhf{}
+  \fancyhead[L]{\nouppercase{\leftmark}}
+  \fancyfoot[C]{\thepage}
+  \renewcommand{\headrulewidth}{0.4pt}
+  \renewcommand{\footrulewidth}{0pt}
+}
+
+\newcommand{\rev}[1]{{\color{red}#1}}
+\newenvironment{revblock}{\begingroup\color{red}}{\endgroup}
+\newsavebox{\profboxbox}
+\newenvironment{profbox}[1][]%
+{\begin{center}\begin{lrbox}{\profboxbox}\begin{minipage}{0.92\textwidth}\small\textbf{#1}\par\smallskip}%
+{\end{minipage}\end{lrbox}\fcolorbox{red!70!black}{white}{\usebox{\profboxbox}}\end{center}}
+\newcommand{\profresponse}[2]{
+  \begin{profbox}[Problem, Response, and Handling Method]
+  \textbf{Problem:} #1\par\medskip
+  \textbf{Response and handling method:} #2
+  \end{profbox}
+}
+
+\newcommand{\thesistitle}{Multimodal Speech--Gesture Recognition for People with Speech Impairments}
+\newcommand{\thesisauthor}{Zhuoqing Zhong}
+\newcommand{\studentid}{1235539}
+\newcommand{\degreeprogram}{Bachelor of Science}
+\newcommand{\departmentname}{Computer Science}
+\newcommand{\schoolname}{Department of Computer Science and Technology\\Wenzhou-Kean University}
+\newcommand{\supervisorname}{Dr. Nasser Mustafa}
+\newcommand{\submissionmonth}{April 2026}
+\newcommand{\totalpagesthesis}{61}
+
+\begin{document}
+
+\frontmatter
+\pagestyle{plain}
+
+\begin{titlepage}
+    \thispagestyle{empty}
+    \centering
+    \vspace*{0.8cm}
+    {\Large \thesistitle \par}
+    \vspace{1.2cm}
+    {\large by:\par}
+    \vspace{0.5cm}
+    {\Large \thesisauthor\par}
+    \vspace{0.9cm}
+    {\large A Thesis Submitted in Fulfillment of the Requirements for the Degree of\par}
+    \vspace{0.5cm}
+    {\Large \degreeprogram\par}
+    \vspace{0.3cm}
+    {\large in\par}
+    \vspace{0.3cm}
+    {\Large \departmentname\par}
+    \vspace{0.8cm}
+    {\large \schoolname\par}
+    \vspace{0.8cm}
+    {\large Supervised By: \supervisorname\par}
+    \vfill
+    {\large \submissionmonth\\ \degreeprogram\ (\the\year)\par}
+\end{titlepage}
+\setcounter{page}{2}
+
+\clearpage
+\thispagestyle{plain}
+\begin{center}
+    \textbf{\departmentname}\\
+    Wenzhou, China
+\end{center}
+
+\vspace{1.5cm}
+
+\noindent \textbf{TITLE:} \thesistitle
+
+\vspace{0.7cm}
+\noindent \textbf{AUTHOR:}\\
+\thesisauthor\\
+B.Sc., (\departmentname)\\
+Wenzhou-Kean University\\
+Wenzhou, China
+
+\vspace{0.7cm}
+\noindent \textbf{SUPERVISOR:}\\
+\supervisorname
+
+\vspace{0.7cm}
+\noindent \textbf{STUDENT ID:}\\
+\studentid
+
+\vspace{0.7cm}
+\noindent \textbf{NUMBER OF PAGES:}\\
+\totalpagesthesis
+
+\clearpage
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+This thesis studies a multimodal speech-gesture communication system built for interaction across speech, gesture, and text. The prototype does not address a single isolated task. It supports gesture-to-text, optional speech output from recognized gestures, speech-to-text, and text-to-gesture video retrieval. In that sense, the final system keeps the central aim of the original proposal, which was to bring several communication pathways into one deployable platform.
+
+The implementation combines a FastAPI service layer, a Gradio interface, a Whisper speech-to-text branch, text-to-speech output, retrieval-based text-to-gesture rendering, and a trained WLASL-based gesture recognizer. The main research contribution is the gesture-understanding branch. To keep the benchmark consistent with the preserved local corpus, WLASL metadata was pruned so that every retained training and evaluation item matched a readable local video. Several methods were then compared, including video baselines, sampled-frame statistics, pooled deep visual embeddings, pose features, and holistic landmarks. The final recognizer uses a HolisticFocusV2 descriptor derived from MediaPipe body and hand landmarks, followed by a Random Forest classifier and a confidence-aware rerank stage for low-margin cases.
+
+On the official split of the curated WLASL30 benchmark, the final recognizer reaches 61.64\% validation top-1 accuracy and 70.59\% test top-1 accuracy. The gesture branch is part of the deployed system itself. Users can upload gesture videos, inspect candidate labels, synthesize speech from recognized text, transcribe spoken input, and retrieve gesture videos from text prompts in the same interface. The result is both a trained gesture-understanding model and a working multimodal communication workflow.
+Across the preserved ablation history, the results also show that sign-aware landmark design contributed more than simply increasing model complexity, which supports the final deployment choice.
+
+\vspace{0.8cm}
+\noindent \textbf{Keywords:} multimodal communication; sign language recognition; gesture understanding; speech-to-text; gesture rendering
+
+\clearpage
+\chapter*{Acknowledgements}
+\addcontentsline{toc}{chapter}{Acknowledgements}
+I would like to express my sincere gratitude to my supervisor, \supervisorname, for his steady guidance, thoughtful feedback, and encouragement throughout this capstone project. His advice helped shape both the technical direction of the system and the academic framing of this thesis.
+
+I am also grateful to the faculty members, classmates, and friends who provided discussion, suggestions, and support during the development and evaluation of the project. Their feedback helped me refine the multimodal system design, improve the experimental presentation, and strengthen the final written work.
+
+Finally, I would like to thank my family for their patience, encouragement, and continued support during the completion of this thesis.
+
+\clearpage
+\tableofcontents
+\clearpage
+\addcontentsline{toc}{chapter}{List of Figures}
+\listoffigures
+\clearpage
+\addcontentsline{toc}{chapter}{List of Tables}
+\listoftables
+\clearpage
+
+\mainmatter
+\pagestyle{thesisstyle}
+
+\input{chapters/01_introduction}
+\input{chapters/02_literature_review}
+\input{chapters/03_methodology}
+\input{chapters/04_results_discussion}
+\input{chapters/05_conclusion}
+\appendix
+\input{chapters/06_appendix}
+
+\backmatter
+\addcontentsline{toc}{chapter}{Bibliography}
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

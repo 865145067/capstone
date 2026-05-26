@@ -1,0 +1,14 @@
+Capstone
+Multimodal Speech–Gesture Recognition for People with Speech Impairments
+Zhong Zhuoqing 1235539
+zhongzh@kean.edu
+Part 1: User and System Requirements
+Table 1: Users’ and System Requirements
+Short explanation
+This project is a multimodal communication system for people with speech impairments. Its major functions are gesture-to-text/speech, speech-to-text, and text-to-gesture animation. Therefore, the requirements are organized around the three core modules—gesture recognition, speech recognition, and gesture generation—as well as the overall multimodal interaction component
+Part 2: Classes, Methods, and Attributes
+Table 2: Classes, Methods, and Attributes
+Short explanation
+The classes above are extracted from the project architecture and correspond to the project’s main workflow: dataset loading, preprocessing, model inference, service-layer processing, and multimodal routing. They are also aligned with the project’s three major functions: gesture recognition, speech recognition, and gesture generation.
+Part 3：
+Part 4：

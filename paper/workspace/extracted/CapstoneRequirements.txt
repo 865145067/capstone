@@ -1,0 +1,86 @@
+Capstone Proposal
+Multimodal Speech–Gesture Recognition for People with Speech Impairments
+Zhong Zhuoqing 1235539
+zhongzh@kean.edu
+Project Requirements
+1. Functional Requirements
+1.1 User Requirements
+These requirements describe what users should be able to do when interacting with the system.
+The user shall be able to provide gesture input for sign language recognition.
+The user shall be able to express information through sign language gestures and obtain corresponding textual outputs.
+The user shall be able to receive spoken outputs generated from recognized gestures.
+The user shall be able to provide speech input to communicate with the system.
+The user shall be able to receive a textual transcription of spoken language.
+The user shall be able to input text manually or through speech for gesture generation.
+The user shall be able to view generated gesture animations representing textual meaning.
+The user shall be able to communicate with others using speech, gesture, or text through the system.
+The user shall be able to freely select gesture, speech, or text as the communication modality.
+The user shall be able to interact with the system in real time for bidirectional communication.
+1.2 System Requirements
+These requirements describe how the system shall support and implement the user functionalities.
+1.2.1 Gesture Recognition Component
+Requirements related to recognizing user gestures and converting them into linguistic outputs.
+The system shall capture gesture input through video or picture datasets.
+The system shall classify recognized gestures into corresponding sign language gloss or labels.
+The system shall convert recognized gestures into textual representations.
+The system shall optionally convert recognized gestures into speech output through text-to-speech (TTS).
+The gesture recognition model shall support temporal modeling of gesture sequences.
+The system shall maintain high recognition accuracy across different signers.
+The system shall demonstrate cross-signer generalization when tested on unseen users.
+1.2.2 Speech Recognition Component
+Requirements related to converting speech into text.
+The system shall capture speech input through audio datasets.
+The system shall preprocess audio signals (e.g., noise filtering and normalization).
+The system shall perform automatic speech recognition (ASR) to convert speech into text.
+The speech recognition component shall support real-time or near real-time transcription.
+The system shall maintain reasonable recognition accuracy under different speaking conditions.
+1.2.3 Gesture Generation Component
+Requirements related to generating gesture animations from language input.
+The system shall accept textual input generated from speech or manual typing.
+The system shall map textual input to corresponding sign language gestures.
+The system shall generate gesture animations representing the textual meaning.
+The generated gestures shall maintain temporal coherence and natural motion.
+The system shall support speech/text → gesture conversion for communication with deaf users.
+1.2.4 Multimodal Interaction Component
+Requirements related to integrating multiple input and output modalities.
+The system shall support gesture input, speech input, and text input trained by video/image datasets.
+The system allows users to freely select the input modality.
+The system shall support bidirectional communication between speech users and sign language users.
+The system shall synchronize outputs across modalities (gesture, text, speech).
+The system shall support real-time multimodal interaction.
+2. Non-Functional Requirements
+These requirements describe quality attributes of the system such as performance, usability, scalability, and reliability.
+2.1 Performance and Reliability
+The system shall maintain low latency for real-time communication.
+The system shall achieve high accuracy in gesture recognition and speech recognition.
+The system shall remain stable during continuous multimodal interaction.
+The system shall operate reliably across different user environments.
+2.2 Scalability and Extensibility
+The system architecture shall be modular to support future component upgrades.
+The system shall allow integration of additional sign language systems (e.g., Chinese Sign Language).
+The system shall support future expansion to other multimodal communication modalities.
+2.3 Usability
+The system shall provide a simple and intuitive user interface.
+The interface shall be accessible to users with different abilities.
+The system shall provide clear visual or auditory feedback to the user.
+The system shall allow easy interaction without requiring complex setup.
+Dataset
+This project uses publicly available and ethically compliant datasets for gesture recognition, speech processing, and gesture animation:
+WLASL (Word-Level ASL Dataset) – 2,000+ ASL signs for isolated gesture recognition.
+https://huggingface.co/datasets/Voxel51/WLASL
+MS-ASL (Microsoft ASL Dataset) – 25,000+ ASL videos from 200+ signers.
+https://microsoft.github.io/data-for-society/dataset?d=MS-ASL-American-Sign-Language-Dataset
+CommonVoice Speech Corpus – Multilingual speech-to-text dataset for ASR.
+Common Voice
+LibriSpeech – Clean, high-quality English audiobooks for improving ASR robustness.
+https://www.openslr.org/12
+How2Sign ASL Dataset – Multimodal ASL videos aligned with English transcripts for gesture animation.
+https://how2sign.github.io/
+RWTH-PHOENIX-Weather 2014T – Continuous sign language video, gloss, and transcripts.
+https://www-i6.informatik.rwth-aachen.de/~koller/RWTH-PHOENIX/
+Dataset Description
+This project uses multiple publicly available and compliant datasets to support the three core components of the system: gesture recognition, speech recognition, and gesture generation. These datasets collectively enable a bidirectional multimodal communication framework.
+For gesture recognition, the system primarily uses datasets related to American Sign Language (ASL). The WLASL dataset contains more than 2,000 isolated ASL signs and over 21,000 video samples. Each video is associated with a clear gloss label, making it suitable for isolated sign recognition tasks. The dataset provides RGB video data with word-level classification labels and multiple signers, supporting temporal modeling approaches such as 3D CNNs and Transformer-based architectures. In addition, the MS-ASL dataset includes more than 25,000 videos from over 200 signers. Because the videos are collected from more diverse and realistic sources, this dataset helps improve model generalization and robustness.
+For speech recognition, the system uses the CommonVoice dataset to train the speech-to-text module. This dataset provides multilingual speech recordings paired with aligned text transcripts, making it suitable for automatic speech recognition (ASR) tasks. To further improve recognition accuracy and stability, the LibriSpeech dataset is also used. LibriSpeech contains clean and high-quality read speech recordings, which help enhance the model’s speech recognition performance.
+For gesture generation, the How2Sign dataset provides ASL videos, English text, and keypoint annotations, enabling the implementation of text-to-gesture animation. Additionally, the RWTH-PHOENIX dataset contains continuous sign language videos, gloss annotations, and sentence-level alignment information, which can be used to model the mapping from semantic text representations to motion sequences.
+Overall, these datasets form a complete multimodal training pipeline that supports three major tasks: Gesture → Text, Speech → Text, and Text → Gesture Animation.

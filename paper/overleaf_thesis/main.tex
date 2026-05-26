@@ -1,0 +1,307 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{cite}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{amsmath}
+\usepackage{array}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage{balance}
+\usepackage{dblfloatfix}
+
+\setlength{\textfloatsep}{8pt plus 1pt minus 2pt}
+\setlength{\dbltextfloatsep}{8pt plus 1pt minus 2pt}
+\renewcommand{\arraystretch}{1.06}
+
+\title{A Multimodal Speech-Gesture Communication System with Lightweight Landmark-Based Gesture Understanding}
+
+\author{
+\IEEEauthorblockN{Zhuoqing Zhong}
+\IEEEauthorblockA{
+Student ID: 1235539 \\
+Wenzhou-Kean University \\
+zhongzh@kean.edu
+}
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+This paper studies a multimodal communication system that links speech, gesture, and text for accessibility-oriented everyday interaction. The prototype supports four user-facing functions: gesture-to-text, speech-to-text, text-to-speech, and text-to-gesture. The deployed system combines a trained WLASL-based gesture recognizer, Whisper-based speech transcription, text-to-speech synthesis, and retrieval-based gesture video rendering behind a unified FastAPI and Gradio interface. Methodologically, the paper places the greatest emphasis on the gesture-understanding branch while keeping the broader multimodal objective in view. WLASL metadata was curated so that training and evaluation matched the preserved local corpus, and the gesture recognizer was improved from weak RGB and sequence baselines to a HolisticFocusV2 landmark representation with a confidence-aware rerank stage. On the official frequency-ranked WLASL30 split, the final pipeline reaches 61.64\% validation top-1 and 70.59\% test top-1 accuracy. The prototype exposes the four communication pathways in a single interface, and spoken gesture feedback is available by passing recognized text into the text-to-speech branch. The result is both a deployed multimodal prototype and a trained, well-evaluated gesture model.
+\end{abstract}
+
+\begin{IEEEkeywords}
+multimodal communication, sign language recognition, speech-to-text, gesture rendering, WLASL, MediaPipe, accessibility
+\end{IEEEkeywords}
+
+\section{Introduction}
+Communication barriers remain a practical problem when people in the same conversation rely on different modalities, such as speech, sign language, or text. Many assistive tools still support only one direction of interaction, such as speech-to-text transcription or isolated gesture recognition, even though real conversations often require users to move between modalities. The project therefore targets a broader communication goal: to support gesture-to-text, speech-to-text, text-to-speech, and text-to-gesture inside one coherent system rather than treating them as unrelated tools.
+
+This objective is consistent with the original proposal, which framed the work as a multimodal speech--gesture communication system for users with speech or hearing impairments. Public datasets such as WLASL~\cite{li2020wlasl}, MS-ASL~\cite{joze2019msasl}, Common Voice~\cite{ardila2020commonvoice}, LibriSpeech~\cite{panayotov2015librispeech}, How2Sign~\cite{duarte2021how2sign}, and RWTH-PHOENIX-Weather~\cite{forster2012phoenix} helped shape the system design from the beginning. The final implementation keeps that multimodal objective intact, but organizes the prototype so that each branch uses the technique that best fits the implemented workflow.
+
+Within this broader system, the gesture-understanding branch receives the most methodological attention because it required the deepest training and iteration. By contrast, the speech branch benefits directly from mature automatic speech recognition technology such as Whisper~\cite{radford2022whisper}, and the text-to-gesture branch is implemented as retrieval over captioned sign clips rather than as a fully generative sign-production model. This division of roles keeps the multimodal system coherent while allowing the paper to present one trainable branch with a complete experimental history.
+
+The main contributions of this work are summarized as follows.
+\begin{enumerate}
+    \item A multimodal communication prototype is designed and implemented to support gesture-to-text, speech-to-text, text-to-speech, and text-to-gesture interaction inside one FastAPI and Gradio deployment.
+    \item A curated WLASL benchmark is constructed for consistent gesture-understanding experiments by removing metadata entries whose videos are not preserved or readable in the project dataset copy and then sorting the remaining classes by sample frequency.
+    \item A lightweight landmark-driven gesture-understanding pipeline is developed, evolving from holistic landmarks to the task-aware HolisticFocusV2 descriptor and finally to a confidence-aware rerank layer that raises WLASL30 test top-1 accuracy from 66.67\% to 70.59\%.
+    \item The trained gesture model is integrated back into the deployed prototype so that the thesis contributes both a research-grade recognition branch and a usable multimodal application.
+\end{enumerate}
+
+The rest of the paper is organized as follows. Section~II reviews related work in sign language datasets, recognition models, speech technologies, and multimodal communication systems. Section~III introduces the final system design and the proposed gesture-understanding method. Section~IV describes the datasets, evaluation protocol, and training history. Section~V reports quantitative results and prototype-level observations. Section~VI concludes the paper and discusses future work.
+
+\section{Related Work}
+\subsection{Sign Language Datasets and Multimodal Benchmarks}
+Recent progress in sign-language research has been driven by larger public datasets and broader interdisciplinary discussion. WLASL~\cite{li2020wlasl} and MS-ASL~\cite{joze2019msasl} remain especially important for isolated sign recognition because they provide large gloss vocabularies together with multi-signer RGB videos. For continuous sign recognition and translation, RWTH-PHOENIX-Weather~\cite{forster2012phoenix,forster2014phoenixext} and How2Sign~\cite{duarte2021how2sign} offer aligned visual and linguistic resources for sentence-level modeling. Position papers and surveys have also argued that sign-language recognition, generation, and translation should be studied in an interdisciplinary way rather than only as computer vision benchmarks~\cite{bragg2019interdisciplinary,desisto2022challenges,yu2022slrreview,madhiarasan2022review}.
+
+\subsection{Modeling Strategies for Sign Understanding}
+Modern sign-language modeling spans RGB video encoders, skeleton or landmark models, and end-to-end translation architectures. The broader video-recognition literature introduced influential families such as I3D~\cite{carreira2017i3d}, SlowFast~\cite{feichtenhofer2019slowfast}, ST-GCN~\cite{yan2018stgcn}, and VideoMAE~\cite{tong2022videomae}. Transformer-based sequence modeling became especially influential after the success of attention-based architectures~\cite{vaswani2017attention}. In sign-language recognition and translation, these ideas appear in systems such as Neural Sign Language Translation~\cite{camgoz2018nslt}, Sign Language Transformers~\cite{camgoz2020slttransformer}, and recent gloss-free visual-language pretraining approaches~\cite{zhou2023gfslt}. At the same time, work on phonological or structured cues has shown that explicitly sign-aware representations can be highly effective, particularly for isolated sign recognition on WLASL~\cite{kezar2023phonology}.
+
+\subsection{Speech Technologies, Pose Extraction, and Gesture Production}
+The speech branch of multimodal assistive systems benefits from large speech corpora and mature pre-trained models. Common Voice~\cite{ardila2020commonvoice} and LibriSpeech~\cite{panayotov2015librispeech} remain foundational corpora, while Whisper~\cite{radford2022whisper} has made high-quality transcription practical in deployed prototypes. On the synthesis side, Tacotron~2 and FastSpeech~2 illustrate the maturity of neural text-to-speech pipelines~\cite{shen2018tacotron2,ren2020fastspeech2}. For gesture perception, pose-estimation systems such as OpenPose~\cite{cao2017openpose}, MediaPipe~\cite{lugaresi2019mediapipe}, MediaPipe Hands~\cite{zhang2020mediapipehands}, and BlazePose Holistic~\cite{grishchenko2022blazepose} provide efficient structured representations for body and hand motion. For gesture or sign production, Text2Sign, Progressive Transformers, and STMC-Transformer represent a more generative or translation-oriented line of work~\cite{stoll2020text2sign,saunders2020progressive,yin2020stmc}. The present project differs from these papers by centering on a multimodal communication system in which gesture understanding is deeply optimized, while the speech and gesture-rendering branches are integrated as complementary system components.
+
+\subsection{Open-Source Toolkits and Reference Implementations}
+Several open-source repositories are also relevant to the present project. OpenHands~\cite{selvaraj2021openhands,openhandsrepo} is the closest match to the gesture-understanding branch because it packages pose-based sign-language recognition with dataset abstractions, config-based training, inference utilities, and documented support for WLASL. The official WLASL repository~\cite{wlaslrepo} is useful for metadata, splits, and benchmark consistency rather than end-to-end deployment. On the generation side, spoken-to-signed-translation~\cite{spokentosignedrepo} demonstrates a modular text-to-gloss-to-pose-to-video design that aligns well with the future direction of the present text-to-gesture branch. Finally, Real-Time-ASL-Gesture-Recognition~\cite{realtimeaslrepo} provides a MediaPipe-based webcam pipeline on landmark data, which is smaller in scope but useful as a practical demo-oriented reference.
+
+\begin{table*}[!t]
+    \centering
+    \caption{Compact comparison with closely related studies.}
+    \label{tab:related_compare}
+    \footnotesize
+    \begin{tabular}{p{3.0cm} p{12.5cm}}
+        \toprule
+        Study & Scope and difference relative to this work \\
+        \midrule
+        Li \emph{et al.}~\cite{li2020wlasl}; Joze and Koller~\cite{joze2019msasl} & Foundational isolated-sign datasets and benchmarks. They define the data landscape used in this thesis, but they do not present a deployed multimodal communication prototype. \\
+        Duarte \emph{et al.}~\cite{duarte2021how2sign}; Forster \emph{et al.}~\cite{forster2012phoenix} & Continuous sign-language corpora that motivated the gesture-generation and translation direction of the proposal. The present work uses them as context and future-work anchors rather than as the final benchmark. \\
+        Camgoz \emph{et al.}~\cite{camgoz2018nslt,camgoz2020slttransformer}; Zhou \emph{et al.}~\cite{zhou2023gfslt} & Strong translation-oriented models that demonstrate end-to-end sign-language sequence learning. This thesis borrows their motivation but focuses on a deployable isolated-sign branch and broader system integration. \\
+        Lugaresi \emph{et al.}~\cite{lugaresi2019mediapipe}; Zhang \emph{et al.}~\cite{zhang2020mediapipehands}; Grishchenko \emph{et al.}~\cite{grishchenko2022blazepose}; Cao \emph{et al.}~\cite{cao2017openpose} & Pose and landmark extraction foundations. They supply the perception infrastructure that makes the proposed lightweight gesture-understanding branch feasible. \\
+        Whisper and modern speech or production models~\cite{radford2022whisper,shen2018tacotron2,stoll2020text2sign,saunders2020progressive} & These studies motivate the supporting speech and gesture-rendering branches. In the present work, they are integrated at the application level rather than re-trained as the main research contribution. \\
+        This work & Contributes a complete multimodal communication prototype together with a trained WLASL-based gesture-understanding branch, a benchmark-construction process consistent with the preserved corpus copy, and an interpretable rerank stage that pushes the final WLASL30 result beyond 70\% test top-1. \\
+        \bottomrule
+    \end{tabular}
+\end{table*}
+
+\section{System Design and Methodology}
+\subsection{Overall Architecture}
+As illustrated in Fig.~\ref{fig:system_overview}, the final prototype combines four primary user-facing modules: speech-to-text, gesture-to-text, text-to-speech, and text-to-gesture rendering. Speech audio is transcribed through Whisper. Gesture input is interpreted by the trained WLASL-based recognizer and returned primarily as text, while spoken gesture feedback can be produced by forwarding recognized text into the text-to-speech branch. Text input can be converted either into speech or into gesture-oriented output through retrieval over captioned sign video assets. FastAPI exposes the underlying services, while Gradio provides the interface for uploads, microphone input, sample videos, and result visualization.
+
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figures/system_overview.pdf}
+    \caption{Overall system architecture used in the deployed prototype. The system supports bidirectional multimodal communication through speech, gesture, and text, while the gesture-understanding branch serves as the main optimized research component.}
+    \label{fig:system_overview}
+\end{figure*}
+
+The architecture is intentionally modular. The project goal is multimodal communication, so the system is not framed as a gesture-only benchmark even though the gesture branch is the most deeply optimized part of the thesis. Speech recognition, text-to-speech, and gesture rendering remain visible in the implementation because they are all part of the communication workflow described in the proposal.
+
+\subsection{Curated WLASL Benchmark for Gesture Understanding}
+The core trainable benchmark in this thesis is derived from WLASL. To keep the experimental pipeline consistent with the preserved corpus copy, metadata entries whose videos were absent or unreadable were removed before training and evaluation. After this verification step, the remaining classes were sorted by sample frequency to form a frequency-descending benchmark that supports stable comparison across different vocabulary sizes. The main benchmark used for the final model is the \textbf{WLASL30} frequency-ranked subset, containing 301 training samples, 73 validation samples, and 51 test samples.
+
+This curation step is important not only for engineering stability, but also for scientific clarity. Training, validation, test evaluation, and deployed inference all refer to the same verified sample pool. As a result, the reported metrics correspond directly to the implemented prototype rather than to an idealized metadata list.
+
+\subsection{Landmark-Based Gesture Understanding Branch}
+The gesture-understanding branch begins by decoding each video and uniformly sampling a short frame sequence. Early experiments explored generic RGB and deep-feature pipelines, but the final method uses explicit body and hand structure extracted through MediaPipe~\cite{lugaresi2019mediapipe,zhang2020mediapipehands,grishchenko2022blazepose}. This design is consistent with the broader idea, supported by both pose-estimation and sign-language literature, that structured motion can be more informative than appearance alone for sign understanding~\cite{cao2017openpose,yan2018stgcn,kezar2023phonology}.
+
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figures/gesture_pipeline.pdf}
+    \caption{Gesture-understanding workflow used in the deployed prototype. As shown here, the implemented branch combines sampled video frames, HolisticFocusV2 landmark features, a Random Forest classifier, and a lightweight rerank stage before returning text or speech-oriented output.}
+    \label{fig:gesture_pipeline}
+\end{figure*}
+
+The final descriptor, called \textbf{HolisticFocusV2}, is a task-aware redesign of the raw holistic landmarks. Rather than concatenating all points directly, it emphasizes the cues most relevant to isolated sign discrimination:
+\begin{itemize}
+    \item normalized hand shape and fingertip direction,
+    \item hand location relative to shoulders, elbows, and face,
+    \item left-right hand interaction features,
+    \item short temporal statistics derived from velocity- and acceleration-like differences.
+\end{itemize}
+
+If the processed landmark vector at time step $t$ is denoted by $\mathbf{z}_t$, the final video descriptor is summarized as
+\begin{equation}
+\mathbf{f} = \left[\mu(\mathbf{z}),\ \sigma(\mathbf{z}),\ \max(\mathbf{z}),\ \mu(\Delta \mathbf{z}),\ \sigma(\Delta \mathbf{z}),\ \mu(\Delta^2 \mathbf{z})\right].
+\end{equation}
+The internal representation $\mathbf{z}_t$ is therefore not a raw landmark dump, but a curated sign-aware feature vector built from holistic keypoints.
+
+Classification is performed by a class-balanced Random Forest~\cite{breiman2001randomforest}. A second stage applies confidence-aware reranking only when the main classifier appears ambiguous. Let $\hat{y}_{\text{main}}$ denote the Random Forest prediction and $\hat{y}_{\text{lr}}$ denote the auxiliary logistic-regression branch. The final decision is
+\begin{equation}
+\hat{y} =
+\begin{cases}
+\hat{y}_{\text{lr}}, & \text{if } m(\mathbf{p}_{\text{main}})\le\tau_m,\ \hat{y}_{\text{alt1}}=\hat{y}_{\text{alt2}}, \\
+& \hat{y}_{\text{lr}} \in \mathrm{TopK}(\mathbf{p}_{\text{main}}),\ \hat{y}_{\text{lr}} \in \mathcal{C}, \\
+\hat{y}_{\text{main}}, & \text{otherwise},
+\end{cases}
+\end{equation}
+where $m(\cdot)$ is the margin between the top two class probabilities and $\mathcal{C}$ is a small set of confusion-prone classes identified from validation behavior.
+
+\subsection{Speech and Gesture Rendering Branches}
+Although gesture understanding is the main trainable focus, the surrounding system branches are essential to the proposal-level objective. Speech-to-text is implemented with Whisper~\cite{radford2022whisper}, while text-to-speech is provided through a local or OpenAI-compatible synthesis path. The speech branch is therefore positioned as a reliable system capability rather than as the main research experiment, in line with the maturity of recent transcription and synthesis models~\cite{ardila2020commonvoice,panayotov2015librispeech,shen2018tacotron2}.
+
+The text-to-gesture branch uses retrieval over captioned sign clips. Conceptually, this branch sits alongside sign-production and sign-translation literature such as Text2Sign, Progressive Transformers, and STMC-Transformer~\cite{stoll2020text2sign,saunders2020progressive,yin2020stmc}, but the implemented prototype prioritizes direct video rendering from indexed assets. This keeps the multimodal communication objective visible in the deployed application while maintaining a faithful distinction between the production branch and the gesture-understanding experiments.
+
+\begin{table}[!t]
+    \centering
+    \caption{Implemented multimodal pathways in the final prototype.}
+    \label{tab:system_paths}
+    \footnotesize
+    \begin{tabular}{p{1.6cm} p{2.0cm} p{2.5cm}}
+        \toprule
+        Pathway & Primary backend & User-facing output \\
+        \midrule
+        Gesture $\rightarrow$ Text & WLASL30 HolisticFocusV2 + rerank & Predicted gloss text and candidate labels \\
+        Text $\rightarrow$ Speech & Local or OpenAI-compatible TTS & Spoken audio generated from user text or recognized text \\
+        Speech $\rightarrow$ Text & Whisper ASR & Spoken transcript shown in the interface \\
+        Text $\rightarrow$ Gesture & Caption-based retrieval over sign clips & Returned sign video for demonstration \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\section{Experimental Setup}
+\subsection{Hardware and Software Environment}
+All experiments were conducted on a workstation with an Intel Core i9-14900HX CPU, an NVIDIA GeForce RTX 5070 Laptop GPU with 8151~MiB of memory, and 64~GB RAM under Windows~11. The implementation uses Python together with PyTorch, scikit-learn, FastAPI, Gradio, and MediaPipe.
+
+\subsection{Datasets and Evaluation Protocol}
+Several datasets appear across the complete project because the system itself is multimodal. WLASL~\cite{li2020wlasl} is the primary training and evaluation benchmark for the gesture-understanding branch. LibriSpeech~\cite{panayotov2015librispeech} and Whisper~\cite{radford2022whisper} support the speech branch. Captioned sign video assets derived from DailyMoth-style resources are used for retrieval-based text-to-gesture rendering. MS-ASL~\cite{joze2019msasl}, How2Sign~\cite{duarte2021how2sign}, and RWTH-PHOENIX-Weather~\cite{forster2012phoenix} remain important in the proposal, related-work framing, and future-work discussion even when they are not the main evaluated benchmark in the final prototype.
+
+\begin{table}[!t]
+    \centering
+    \caption{Actual role of datasets in the final project.}
+    \label{tab:dataset_roles}
+    \footnotesize
+    \begin{tabular}{p{1.8cm} p{1.4cm} p{4.2cm}}
+        \toprule
+        Dataset & Role & Actual use in this thesis \\
+        \midrule
+        WLASL & Gesture & Main trainable benchmark for gesture-to-text experiments and the deployed gesture recognizer. \\
+        LibriSpeech & Speech & Used for speech-to-text verification with Whisper. \\
+        DailyMoth / SSVP assets & Gesture video & Used for retrieval-based text-to-gesture rendering and sign-video fallback paths. \\
+        MS-ASL & Proposal / related work & Motivates larger-vocabulary gesture understanding beyond the final deployed benchmark. \\
+        How2Sign / RWTH-PHOENIX & Proposal / future work & Motivate continuous sign translation or generation extensions beyond the current prototype. \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+The main gesture experiments preserve the official WLASL train, validation, and test split labels for all retained samples. Accuracy is reported primarily as top-1 because the deployed system ultimately needs one text prediction, although top-\emph{k} values were also tracked in intermediate experiments.
+
+\subsection{Training History and Compared Methods}
+The gesture-understanding branch was improved through a sequence of preserved experiments rather than through a single model choice.
+\begin{enumerate}
+    \item \textbf{RGB and sequence baselines}: early VideoMAE-style runs~\cite{tong2022videomae} underperformed badly on the preserved WLASL subsets.
+    \item \textbf{Frame-stat machine learning}: sampled-frame appearance and motion statistics were classified with Logistic Regression, Random Forest, and XGBoost, but these models remained weak.
+    \item \textbf{Deep visual embeddings}: pre-trained ResNet features~\cite{he2016resnet} were pooled into video descriptors and improved the results substantially, yet still plateaued at modest accuracy.
+    \item \textbf{Pose, hand, and holistic landmarks}: structured body and hand features produced the first major jump over the deep-feature baselines.
+    \item \textbf{HolisticFocus and HolisticFocusV2}: sign-aware landmark redesign further improved discriminative power.
+    \item \textbf{Confidence-aware rerank}: a lightweight correction stage was added on top of the strongest landmark classifier.
+\end{enumerate}
+
+This staged history is important because it preserves the real modeling trajectory behind the final deployed recognizer. The thesis therefore compares failed, intermediate, and successful approaches instead of presenting only the best final result.
+
+\section{Results and Prototype Evaluation}
+\subsection{Main Quantitative Results on WLASL30}
+Table~\ref{tab:progress} reports the mainline progression on the official WLASL30 split together with the additional temporal comparison branch, and Fig.~\ref{fig:progression} visualizes the core mainline improvement path. The deep-feature baseline reached only 23.53\% test top-1. Generic pose and fusion features improved the result to 33.33\%, but the decisive gain came from holistic landmarks, which raised the score to 54.90\%. The OpenHands-inspired temporal GRU branch reached 51.02\% test top-1 and therefore remained a comparison branch rather than a deployed replacement. After tree-model tuning, HolisticFocus, HolisticFocusV2, and the final rerank policy, the score reached 70.59\%.
+
+\begin{table}[!t]
+    \centering
+    \caption{WLASL30 gesture-understanding progression on the official split.}
+    \label{tab:progress}
+    \footnotesize
+    \input{tables/wlasl30_progression_table.tex}
+\end{table}
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/wlasl30_progression.pdf}
+    \caption{Validation and test top-1 accuracy during the WLASL30 method progression. The largest gains appear when the representation shifts from generic visual features to sign-aware landmark design.}
+    \label{fig:progression}
+\end{figure}
+
+Several broader observations follow from these results. First, simply increasing architectural complexity was not enough. Sequence models inspired by modern video encoders~\cite{carreira2017i3d,feichtenhofer2019slowfast,tong2022videomae} did not outperform the final structured landmark representation on this benchmark. Second, feature engineering informed by sign geometry mattered more than repeated classifier swapping. Third, the rerank stage remained interpretable: it changed only a small number of ambiguous cases, but still improved the final test result from 34/51 to 36/51.
+
+\subsection{OpenHands-Inspired Temporal Landmark Branch}
+Once the main WLASL30 branch had stabilized, a separate temporal landmark line was added by borrowing the pose-first training logic used by OpenHands~\cite{selvaraj2021openhands,openhandsrepo}. Instead of collapsing each clip into a single pooled descriptor before learning, this branch first caches frame-wise HolisticFocusV2 landmark vectors and then trains a sequence model directly on the landmark time series.
+
+This branch was introduced as a controlled comparison rather than as a cosmetic add-on. The question was whether an explicit landmark sequence encoder could recover temporal information that the stronger Random Forest baseline was compressing away. Two variants were tested: a GRU-based sequence model~\cite{cho2014gru} and a lightweight Transformer-based sequence model~\cite{vaswani2017attention}. The GRU-based model reached 54.69\% validation top-1 and 51.02\% test top-1 on WLASL30, while the Transformer-based version reached 51.56\% validation top-1 and 36.73\% test top-1. The sequence-first direction is therefore viable, but it still falls short of the final handcrafted HolisticFocusV2 plus rerank pipeline.
+
+Smaller GRU specialists were also trained on confusion-heavy label groups from the deployed frequency-sorted WLASL30 benchmark, including \textit{thin/dark/hot} and \textit{mother/who/cousin/woman}. Those subgroup models were reasonably strong in isolation, but once they were layered on top of the deployed rerank baseline, the held-out WLASL30 test result dropped rather than improved. For that reason, the temporal landmark branch is kept here as a serious comparison experiment and a future extension path, not as the deployed backend.
+
+\subsection{Comparison Across WLASL20, WLASL30, and WLASL50}
+The same trend also appears when looking beyond WLASL30. Table~\ref{tab:scale} summarizes the best held-out results across the WLASL20, WLASL30, and WLASL50 frequency-ranked subsets. The best tuned landmark-driven pipeline reached 70.59\% test top-1 on WLASL20 and 45.12\% on WLASL50, compared with deep-feature references of 32.35\% and 17.07\%, respectively. These additional results show that the paper does not rely only on a tiny toy vocabulary, even though WLASL30 remains the main benchmark highlighted in the final prototype.
+
+\begin{table}[!t]
+    \centering
+    \caption{Held-out test top-1 accuracy across different WLASL subset sizes.}
+    \label{tab:scale}
+    \footnotesize
+    \input{tables/subset_scale_table.tex}
+\end{table}
+
+Fig.~\ref{fig:distribution_recall} complements Table~\ref{tab:scale} with class-level evidence from the main WLASL30 benchmark. The left panel shows the verified split composition after sample checking and frequency sorting, while the right panel shows that recall is strong for several core classes but remains uneven across the vocabulary.
+
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=0.94\textwidth]{figures/wlasl30_distribution_and_recall.pdf}
+    \caption{Class-level evidence for the WLASL30 benchmark. The left panel shows split composition after corpus verification and frequency sorting, while the right panel reports per-class recall on the final test split.}
+    \label{fig:distribution_recall}
+\end{figure*}
+
+\subsection{Effect of the Confidence-Aware Rerank}
+The rerank layer deserves separate discussion because it is the last stage that moves the final WLASL30 result above 70\% top-1. Instead of acting as a large opaque ensemble, this stage only intervenes on low-margin cases where the main classifier appears uncertain and auxiliary predictions agree. In the final held-out evaluation, the net effect remained positive: the official test result increased from 34/51 to 36/51.
+
+\subsection{Precision-Recall Behavior}
+Besides top-1 accuracy, the underlying classifier can also be examined through model-level precision-recall and confidence analysis. As shown in Fig.~\ref{fig:pr_curves}, the left panel is computed from the probability outputs of the main HolisticFocusV2 Random Forest on the held-out WLASL30 test split. This is more suitable than plotting loss in the final paper because loss mainly reflects optimization behavior during training, whereas precision-recall curves show how well the trained classifier separates classes across decision thresholds. The right panel complements this by showing the confidence distributions of correct and incorrect predictions, which is directly relevant to the later rerank stage.
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/wlasl30_pr_curves.pdf}
+    \caption{Model-level precision-recall and confidence analysis for the final WLASL30 classifier before discrete reranking. The left panel reports micro- and macro-averaged precision-recall behavior, while the right panel compares confidence distributions for correct and incorrect predictions.}
+    \label{fig:pr_curves}
+\end{figure}
+
+\subsection{Confusion Analysis}
+Fig.~\ref{fig:confusion} provides a class-level view of the final WLASL30 model after reranking. Rather than being uniformly distributed, the remaining errors are concentrated in a limited set of confusion-prone classes. This is useful evidence for the proposed rerank strategy: the model does not fail randomly, but tends to struggle on specific visually similar signs whose hand trajectory or body location partially overlaps.
+
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=0.92\textwidth]{figures/wlasl30_final_confusion.pdf}
+    \caption{Normalized confusion matrix for the final WLASL30 model after reranking. As seen here, most remaining errors are concentrated in a relatively small set of classes rather than spread uniformly across the vocabulary.}
+    \label{fig:confusion}
+\end{figure*}
+
+This pattern suggests a clear direction for future model design. Further gains are more likely to come from hand-centric temporal refinement or specialist treatment of high-confusion class groups than from simply enlarging the current classifier family. In other words, the final error profile is structured enough to support targeted follow-up work.
+
+\subsection{Prototype-Level Qualitative Outputs}
+The quantitative benchmark is only one part of the project story. The trained gesture recognizer was integrated into the deployed multimodal system so that a user can upload a gesture video, run inference through the front end, inspect candidate labels, and optionally synthesize speech from the recognized text. In parallel, the same interface supports speech transcription and text-to-gesture rendering, which keeps the broader communication goal visible throughout the application.
+
+Representative deployed outputs are shown in Fig.~\ref{fig:qualitative_outputs}. The top row shows two low-margin examples corrected by the rerank stage, while the bottom row shows stable correct predictions from the same deployed branch. This figure is included not just for illustration, but to mirror the style of qualitative system evidence commonly used in application-oriented capstone papers.
+
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=0.94\textwidth]{figures/wlasl30_qualitative_outputs.pdf}
+    \caption{Representative qualitative outputs from the deployed WLASL30 gesture branch. The top row shows rerank-corrected predictions, and the bottom row shows stable correct cases from the prototype interface.}
+    \label{fig:qualitative_outputs}
+\end{figure*}
+
+\subsection{System Discussion}
+Taken together, the experiments and deployment results support the broader goal of multimodal communication rather than only isolated sign classification. The speech branch, gesture-understanding branch, text-to-speech branch, and retrieval-based gesture renderer all operate in the same application. Spoken feedback for recognized gestures is available as a composed interaction mode built on top of gesture recognition and text-to-speech. The paper also traces the gesture-understanding branch through a full cycle of training, failure, redesign, improvement, and deployment.
+
+Three lessons are especially clear. First, benchmark consistency matters: gesture experiments became much more meaningful after the WLASL sample pool was aligned with the preserved corpus copy. Second, structured sign-aware representations mattered more than generic model size. Third, a multimodal capstone project can remain technically coherent even when its branches are realized with different modeling styles, provided that the deployment logic and evaluation story are aligned.
+
+\section{Conclusion and Future Work}
+This paper presented a multimodal speech--gesture communication system that supports gesture-to-text, speech-to-text, text-to-speech, and text-to-gesture interaction in one deployed prototype. The work stays faithful to the broader project objective described in the proposal, while providing the deepest methodological detail for the gesture-understanding branch based on curated WLASL data.
+
+The main technical contribution is a lightweight landmark-based gesture pipeline that moves from generic holistic landmarks to the sign-aware HolisticFocusV2 descriptor and then to a confidence-aware rerank stage. On the official WLASL30 split, the final system achieves 61.64\% validation top-1 and 70.59\% test top-1 accuracy. The trained model is also integrated into the application interface together with speech transcription, speech synthesis, and gesture rendering modules.
+
+Future work can extend the same prototype in several clear directions. One is stronger hand-centric temporal modeling for the gesture branch, especially through precomputed landmark sequences and better calibration-aware gating for uncertain cases. Another is to expand from isolated sign recognition toward continuous translation with datasets such as How2Sign and RWTH-PHOENIX-Weather~\cite{duarte2021how2sign,forster2012phoenix,camgoz2020slttransformer,zhou2023gfslt}. The text-to-gesture branch can also move beyond retrieval toward more expressive sign-production models inspired by Text2Sign and Progressive Transformers~\cite{stoll2020text2sign,saunders2020progressive}. Future engineering work could further borrow config-based pose training and inference ideas from OpenHands~\cite{openhandsrepo}, stricter benchmark handling from the official WLASL repository~\cite{wlaslrepo}, staged text-to-gloss-to-pose generation from spoken-to-signed-translation~\cite{spokentosignedrepo}, and lightweight user-personalized webcam collection from Real-Time-ASL-Gesture-Recognition~\cite{realtimeaslrepo}. The thesis is therefore best read not as a narrow gesture-only benchmark, but as a complete multimodal communication system whose strongest research branch has been trained, validated, and deployed.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

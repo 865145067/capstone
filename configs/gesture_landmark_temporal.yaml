@@ -1,0 +1,29 @@
+run_name: wlasl30_landmark_gru_hf2_v1
+data_root: D:/capstone_data/wlasl
+feature_name: holisticfocusv2
+model_name: landmark_gru
+
+top_k_classes: 30
+sequence_length: 16
+input_size: 160
+
+epochs: 12
+batch_size: 16
+lr: 0.001
+weight_decay: 0.0001
+grad_clip: 1.0
+
+hidden_dim: 256
+num_layers: 2
+dropout: 0.2
+bidirectional: true
+nhead: 4
+
+augment: false
+class_weighted_loss: true
+num_workers: 0
+seed: 42
+
+max_train_samples:
+max_val_samples:
+max_test_samples:

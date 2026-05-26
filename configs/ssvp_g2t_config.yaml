@@ -1,0 +1,26 @@
+# SSVP gesture-to-text: DailyMoth .pt features + optional SignT5 translation (upstream SSVP-SLT).
+# Used when gesture_config.g2t_backend is ssvp_manifest or ssvp_wsl.
+
+# Manifest with columns: video_name, duration, caption (tab-separated). Caption is English reference text.
+# Matches generation_config (max caption coverage). WSL translation needs a .pt per clip under features_root.
+manifest_tsv: D:/capstone_data/dailymoth/dailymoth-70h/blurred_clips/manifests/train.tsv
+
+# Largest local feature dump (not full 41k — re-extract to grow). Demo-only: ssvp_features_dm70_demo_200
+features_root: D:/capstone_data/ssvp_features_dm70_full_cpu
+feature_epoch: 0
+
+# --- Real translation model (optional; large download + WSL env with transformers/torch) ---
+translation_checkpoint: null
+
+# Hugging Face id for tokenizer/architecture (must match checkpoint training setup).
+t5_name_or_path: google/t5-v1_1-base
+feature_dim: 768
+
+# WSL one-shot inference (pipelines/run_ssvp_g2t_one.py)
+wsl_distro: Ubuntu
+wsl_python: /home/capstone/miniconda3/envs/ssvp_feat_cpu/bin/python
+ssvp_root_wsl: /mnt/d/capstone_data/third_party/ssvp_slt
+capstone_root_wsl: /mnt/d/capstone/capstone
+
+# If true, run_ssvp_g2t_one uses --device cuda inside WSL (requires working PyTorch+CUDA in that env).
+prefer_gpu_wsl: true

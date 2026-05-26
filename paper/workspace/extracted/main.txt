@@ -1,0 +1,934 @@
+
+--- PAGE 1 ---
+Real-Time Multi-Violation Detection for Campus
+E-Bikes Using Computer Vision
+Author Name
+School / Department Name
+University Name
+City, Country
+email@domain.com
+Abstract—Campus e-bikes frequently exhibit multiple safety
+violations in the same scene, especially riding without a helmet
+and illegal passenger carrying. These violations are visually
+correlated in deployment, but they are not naturally described
+by one unified label system. This paper presents a real-time
+multi-violation detection system for campus e-bikes that stays
+faithful to the implemented project and its local experiments. The
+proposed method adopts a dual-model architecture: one YOLO
+branch detects helmet-related targets, while a second YOLO
+branch detects overload-related riding states. Their outputs are
+fused at the application layer and presented through a bilingual
+PyQt desktop interface supporting image, video, and live-camera
+analysis. The local helmet dataset contains 1,463 images and
+8,451 annotated instances, while the overload-related dataset
+contains 1,251 images and 1,826 annotated instances. Among
+the preserved local helmet training records, the best validation
+result is obtained by an attention-enhanced YOLOv8n model
+with precision 0.794, recall 0.777, mAP50 0.833, and mAP50-95
+0.481. For the overload branch, validation on 250 images yields
+overall precision 0.631, recall 0.599, mAP50 0.636, and mAP50-
+95 0.437, while the overloading class reaches mAP50 0.917. The
+experiments show that the proposed system is already practically
+effective for campus-oriented warning and demonstration, while
+the overcrowded class remains the main bottleneck because of
+class imbalance and semantic ambiguity. Compared with single-
+task papers, this work contributes a more complete engineering
+pipeline that connects locally verified experiments, dual-model
+fusion, and deployable desktop interaction.
+Index Terms—campus e-bike, traffic safety, computer vision,
+YOLO, helmet detection, overload detection, violation monitoring
+I. INTRODUCTION
+Electric bicycles have become a common transportation
+mode in universities because they are efficient, low-cost,
+and easy to use over short travel distances. However, their
+convenience is accompanied by recurring safety violations,
+especially riding without a helmet and carrying excessive
+passengers. In campus management, these behaviors are rarely
+observed in isolation: one rider may simultaneously violate
+helmet rules and passenger rules in the same frame. This
+makes the problem more challenging than a standard single-
+class detection task.
+Computer vision provides a practical path for automating
+this process. Prior work has shown that helmet monitoring
+can be learned from large-scale traffic videos [1], [2], that
+rider-specific helmet analysis can benefit from multi-task
+learning and tracking [3], and that real-time helmet violation
+detection can be implemented with YOLO-style detectors [4],
+[5]. Recent competition-driven studies have further diversified
+the design space through robust helmet-rule detectors, custom
+tracking frameworks, coarse-to-fine pipelines, ensemble learn-
+ing, minority-class enhancement, and tailored augmentation
+strategies [6]–[16]. In parallel, the broader detection and
+tracking literature has continued to evolve through lightweight
+attention, sliced inference for small objects, transformer-based
+detectors, and stronger data association modules [17]–[25].
+Recent traffic-video datasets and safety-oriented perception
+studies also indicate a shift from pure detection toward richer
+spatio-temporal safety understanding [26]–[32]. Nevertheless,
+many existing studies emphasize one sub-task at a time, such as
+helmet use, triple riding, license plates, or e-ticket generation.
+They do not directly answer the engineering question addressed
+in this project: how to build a campus-oriented system that
+jointly reports helmet-related and overload-related warnings
+while remaining easy to train, easy to deploy, and easy to
+demonstrate.
+This paper therefore focuses on a narrower but practical
+target: a real-time multi-violation warning system for campus
+e-bikes built from the actual implemented project and its
+preserved local experiments. Instead of forcing heterogeneous
+labels into one monolithic detector, the system uses two
+specialized models and fuses them in software. This choice
+is motivated by the different visual granularity of the two
+tasks. Helmet analysis depends on small-object cues around
+the rider head, whereas overload analysis is more scene-level
+and depends on the joint configuration of the vehicle and
+multiple riders.
+The main contributions of this paper are as follows.
+1) A dual-model detection framework is designed for
+campus e-bike violation monitoring, separating helmet-
+related detection from overload-related detection while
+preserving unified user-facing outputs.
+2) A deployable PyQt desktop application is implemented
+to support bilingual interaction, image/video/camera
+input, threshold control, result visualization, and output
+saving.
+3) The project is analyzed using real local data and
+preserved training records rather than hypothetical
+settings: the helmet dataset contains 1,463 images and
+
+--- PAGE 2 ---
+the overload dataset contains 1,251 images, and both
+branches are reported with concrete validation metrics.
+4) A business-level fusion strategy is formulated to convert
+raw model labels into campus-readable warnings, es-
+pecially by merging overcrowded and overloading into
+one final overload / illegal passenger category.
+II. RELATED WORK
+A. Helmet Detection from Surveillance and Rider-Centered
+Analysis
+Helmet-use detection has become a representative task in
+road-safety vision. Chairat et al. [1] provided an early low-cost
+yet high-performance automatic motorcycle helmet violation
+detector, while Siebert and Lin [2] demonstrated that helmet-
+use recognition can be learned from large-scale traffic video
+collected across seven cities. Lin et al. [3] further extended the
+problem from frame-level recognition to tracked-motorcycle
+analysis through CNN-based multi-task learning. More recent
+YOLO-oriented studies by Aboah et al. [4] and Agorku et
+al. [5] showed that real-time helmet-rule detection remains
+attractive because of its engineering simplicity and favorable
+speed–accuracy trade-off.
+Taken together, these studies show three stable tendencies.
+First, helmet monitoring benefits from large-scale traffic
+evidence rather than isolated laboratory images. Second,
+rider-specific analysis and tracking can improve behavioral
+interpretation. Third, lightweight one-stage detectors remain
+highly practical when the objective is deployment rather than
+purely leaderboard performance.
+B. AI City Challenge and Recent Helmet-Rule Pipelines
+An especially relevant stream of work comes from recent AI
+City Challenge and helmet-rule violation tracks. In 2023, Tran
+et al. [6], Cui et al. [7], Wang et al. [8], Duong et al. [9], Tsai et
+al. [10], and Soltanikazemi et al. [11] proposed robust helmet-
+rule detectors, custom tracking pipelines, genetic-algorithm-
+enhanced YOLO variants, and video-analytics systems spe-
+cialized for motorcycle surveillance. In 2024, Chen et al. [12],
+Zhang et al. [13], Vo et al. [14], Van Luong et al. [15], and
+Otgonbold et al. [16] further explored effective heuristics such
+as coarse-to-fine detection, minority-class enhancement with
+Co-DETR, ensemble prediction, and in-place augmentation.
+This challenge-driven literature is particularly valuable for
+the present paper because it reveals the actual engineering
+recipe space used in difficult road scenes. Performance gains
+are often obtained not only from the detector backbone
+itself, but also from augmentation, label handling, tracking,
+and inference-time refinement. Related challenge work on
+road-object detection in fisheye or hybrid-inference settings
+[33], [34] also highlights that deployment cameras and scene
+geometry can materially affect the design of a practical
+monitoring pipeline.
+C. Electric-Bicycle, Smart-City, and Multi-Violation Systems
+For the electric-bicycle domain, Mu et al. [35] proposed
+an improved YOLOv8n model for helmet and license-plate
+detection on electric bicycles, explicitly targeting small-object
+recognition and lightweight deployment. Deshpande et al. [36]
+and Hegde et al. [37] both moved toward richer smart-city
+or urban-monitoring systems by combining helmet-related
+detection with OCR or additional traffic-rule components.
+These studies are important because they move beyond isolated
+classification and show how detection outputs can be connected
+to actual governance workflows.
+Several recent papers also emphasize temporal or system-
+level reasoning. Goyal et al. [38] jointly addressed detection,
+tracking, and counting of helmet and triple-riding violations
+on unconstrained roads. Nguyen et al. [39] introduced a
+multi-stage refinement framework for more consistent helmet-
+violation recognition, while Rawat et al. [40] proposed
+DashCop, an end-to-end dashcam-based e-ticket generation
+pipeline for helmet violations and triple riding. Compared with
+these systems, the present work is narrower in scope but more
+tightly aligned with a desktop-deployable campus application.
+D. Modern Real-Time Detection, Small-Object Enhancement,
+and Tracking
+Although this paper does not claim a new detector archi-
+tecture, its design choices are informed by the broader real-
+time detection literature. The YOLO family remains strong
+in engineering practice, with models such as YOLOv7 [18]
+preserving an attractive accuracy–latency balance. At the same
+time, transformer-based detection has become increasingly
+competitive through DETR [20], Co-DETR [24], and RT-
+DETR [25]. For lightweight enhancement, coordinate attention
+[17] and sliced inference for small objects [19] are highly
+relevant to traffic scenes containing rider heads, helmets, and
+distant vehicles.
+Tracking is equally important in the traffic-analytics litera-
+ture. ByteTrack [21], Observation-Centric SORT [22], and BoT-
+SORT [23] illustrate how association quality can substantially
+improve temporal consistency. These methods are not fully
+integrated into the present desktop system, but they provide
+a technically grounded path for future video-level upgrades
+beyond frame-wise warnings.
+E. Broader Traffic Safety Perception and Datasets
+Recent traffic-vision research also suggests a broader shift
+from pure violation detection toward safety perception and
+benchmark construction. Fang et al. [26] studied ego-view
+accident video understanding for safe-driving perception.
+Moura et al. [27], Charoenpitaks et al. [28], Kumar et al.
+[29], Desai et al. [30], and Goldshmidt et al. [31] released or
+discussed broader traffic-video and two-wheeler safety datasets,
+while Wang et al. [32] explored traffic safety risk assessment
+in a mobile crowdsensing setting. These works do not directly
+solve the campus e-bike warning problem addressed here, but
+they clarify the larger research landscape into which such a
+system fits.
+F. Positioning of This Work
+The present paper differs from the literature above in two
+ways. First, it stays tightly aligned with an already imple-
+
+--- PAGE 3 ---
+TABLE I
+COMPACT COMPARISON WITH CLOSELY RELATED STUDIES
+Study
+Scope and difference relative to this work
+Chairat et al.
+[1]; Siebert and
+Lin [2]; Lin et
+al. [3]
+Foundational helmet-use surveillance and rider-centered
+analysis. They establish the problem well, but do not
+address overload-related campus warnings or desktop
+fusion.
+Aboah et al.
+[4]; Agorku et
+al. [5]; Tran et
+al. [6]; Chen et
+al. [12]
+Real-time or challenge-style helmet-rule detectors.
+These are algorithmically close to the helmet branch,
+but still remain largely helmet-centric rather than
+multi-violation deployment papers.
+Wang et al. [8];
+Duong et al.
+[9]; Vo et al.
+[14]; Van
+Luong et al.
+[15]
+Recent specialized challenge pipelines using tracking,
+Co-DETR, augmentation, and ensemble methods. They
+are stronger in task-specific optimization, but heavier
+than the intended campus desktop workflow.
+Mu et al. [35];
+Deshpande et
+al. [36]; Hegde
+et al. [37]
+Electric-bicycle and smart-city systems combining
+helmet analysis with OCR or other traffic-rule
+components. They are practically relevant, but overload
+warning is not their main target.
+Goyal et al.
+[38]; Nguyen
+et al. [39];
+Rawat et al.
+[40]
+Tracking, temporal refinement, and multi-stage
+enforcement pipelines. They are more comprehensive
+than this project, but also heavier than the intended
+campus warning system.
+[18], [20]–[25]
+Broader detector and tracker references that inform
+design trade-offs and future upgrades, rather than
+directly defining the current system architecture.
+This work
+Dual-model fusion with bilingual PyQt presentation,
+locally verified datasets, and preserved training
+evidence. The emphasis is practical warning and
+software delivery rather than full ticketing or
+large-scale temporal analytics.
+mented campus-oriented project rather than proposing a new
+benchmark or a full ticketing platform. Second, it focuses on
+a dual-model software architecture that is directly deployable
+on a desktop application. This makes the work narrower
+than end-to-end enforcement systems such as DashCop [40],
+lighter than tracking-centered pipelines such as [38], [39],
+and smaller in algorithmic scope than challenge-style studies
+such as [6], [14], [15]. Its main contribution is therefore not a
+novel backbone, but a coherent engineering integration of dual-
+task detection, local reproducible evidence, and user-facing
+deployment. Table I summarizes this positioning from the
+perspective of scope and engineering complexity.
+III. PROBLEM FORMULATION AND SYSTEM
+ARCHITECTURE
+A. Target Violations and Label Space
+The implemented project targets two visually observable
+violation families:
+• Helmet branch: helmet, without, and two_wheeler.
+• Overload branch: overcrowded, overloading, and safe.
+Let It denote the input image or video frame at time t. The
+two detectors produce
+D(h)
+t
+= Mh(It),
+D(o)
+t
+= Mo(It),
+(1)
+where Mh is the helmet detector and Mo is the overload
+detector.
+TABLE II
+BUSINESS-LEVEL FUSION RULES USED BY THE SYSTEM
+Raw condition
+User-facing output
+Risk
+without +
+overload state
+No Helmet and
+Overload
+High
+without only
+No Helmet
+Medium
+Overload state
+only
+Overload / Illegal
+Passenger
+Medium
+helmet + safe
+Helmet Worn and
+Riding Status Safe
+Safe
+safe only
+No Obvious
+Violation
+Safe
+No valid target
+No Target Detected
+Pending
+At the business level, the overload branch uses a label-
+merging function
+ϕ(c) =
+(
+overload,
+c ∈{overcrowded, overloading},
+c,
+otherwise,
+(2)
+so that user-facing warnings are more stable and easier to
+interpret in campus management.
+B. Why Dual Models Instead of One Unified Detector
+This paper deliberately avoids combining all raw labels into
+one detector. The reason is not only convenience, but also task
+compatibility. The helmet branch depends on fine local struc-
+ture around rider heads, while the overload branch depends
+on the joint configuration of multiple riders and the vehicle.
+Combining the two into a single detector would require one
+shared label space across heterogeneous datasets, with higher
+risk of annotation inconsistency and inter-class interference.
+A dual-model design keeps each branch semantically clean
+while still allowing unified warnings through software fusion.
+C. Overall System Pipeline
+The final system contains four logical layers: input, infer-
+ence, application fusion, and presentation. Figure 1 summarizes
+the full pipeline aligned with the implemented project.
+D. Fusion Logic and User-Facing Outputs
+The application layer maps raw detections to concise
+campus-readable summaries. The main rules are listed in
+Table II. In particular, if a frame contains both without and an
+overload-related state, the system emits a higher-risk combined
+warning. If only overload-related detections are present, the
+output becomes Overload / Illegal Passenger. The safe class is
+intentionally retained in training because it helps the overload
+branch distinguish ordinary riding from violations, but it is
+hidden by default in the interface to avoid visual clutter.
+IV. DATASETS AND EXPERIMENTAL SETTINGS
+A. Helmet Dataset
+The helmet branch uses a local YOLO-format dataset stored
+in the project. It contains 1,463 images and 8,451 annotated
+instances. The split is 1,000 training images, 193 validation
+images, and 270 test images. Table III reports the exact split-
+wise instance counts verified from the local labels.
+
+--- PAGE 4 ---
+Campus Inputs
+images, videos,
+live camera
+Helmet Branch
+YOLO detector
+helmet / without
+/ two_wheeler
+Overload Branch
+YOLO detector
+overcrowded /
+overloading / safe
+Specialized Detection Branches
+Fusion and Decision
+confidence / IoU filtering
+unsafe-label merge
+risk-text generation
+Business Rule Mapping
+overcrowded
+and overloading
+→overload /
+illegal passenger
+safe retained for
+training and logic
+Fusion and Warning Logic
+Bilingual
+PyQt Interface
+visualization, inspection,
+threshold tuning
+Deployable Outputs
+tables, snapshots,
+saved media
+Desktop Delivery
+Input Sources
+Fig. 1. System overview of the implemented multi-violation detector. Helmet and overload branches stay independent during inference and are merged only at
+the software layer for bilingual warning output.
+TABLE III
+VERIFIED COMPOSITION OF THE LOCAL HELMET DATASET
+Split
+Images
+Helmet
+Without
+E-Bike
+Total
+Train
+1000
+2345
+1265
+2654
+6264
+Valid
+193
+325
+241
+430
+996
+Test
+270
+417
+254
+520
+1191
+Total
+1463
+3087
+1760
+3604
+8451
+TABLE IV
+VERIFIED COMPOSITION OF THE OVERLOAD-RELATED DATASET
+Split
+Images
+Overcrowded
+Overloading
+Safe
+Total
+Train
+1001
+216
+669
+611
+1496
+Valid
+250
+49
+184
+97
+330
+Total
+1251
+265
+853
+708
+1826
+B. Overload-Related Dataset
+The overload branch uses the local overcrowded_bikes_new
+dataset in YOLO format. It contains 1,251 images and 1,826
+annotated instances, split into 1,001 training images and
+250 validation images. The raw labels are overcrowded,
+overloading, and safe. Table IV reports the verified split-wise
+counts.
+The dataset is evidently imbalanced: overloading dominates
+the unsafe samples, while overcrowded is the smallest category.
+This is not a minor detail but a central factor in interpreting
+the validation results of the overload branch.
+C. Semantic Difference Between Overcrowded and Overload-
+ing
+In the raw dataset, overloading refers to clearly unsafe
+excessive passenger carrying and is the category that the user
+ultimately cares about most. Overcrowded captures visually
+crowded multi-rider scenes whose boundary with overloading
+is less strict. In practice, these two unsafe labels are difficult
+to separate cleanly, especially under occlusion or unusual rider
+posture. This is why the final desktop application merges them
+into one user-facing overload / illegal passenger warning, even
+though they remain separate during training and validation.
+D. Representative Demo Scenes for End-to-End Testing
+Besides the benchmark splits, the project also keeps a
+small set of hand-picked local demo images for UI regression
+and end-to-end demonstration. Figure 2 shows actual outputs
+of the current deployed checkpoints on four representative
+scene types that are directly aligned with the final user-facing
+task semantics: compliant helmet use, no-helmet riding, clear
+overloading, and visually crowded riding. These demo images
+are not part of the quantitative benchmark reported later; they
+are used only for qualitative inspection and software testing.
+Keeping this distinction explicit helps the paper remain faithful
+to the actual project workflow.
+E. Implementation Setting
+The helmet branch is analyzed through preserved local
+training records rather than by retraining from scratch in
+this paper. The overload branch was trained in a Colab
+environment using Ultralytics YOLOv8s, and the recorded
+validation environment includes Ultralytics 8.4.37, Python
+3.12.13, PyTorch 2.10.0+cu128, and an NVIDIA A100-SXM4-
+40GB GPU. In the deployed desktop application, the default
+inference thresholds are confidence 0.25 and IoU 0.45.
+F. Reproducible Training Workflow and Software Artifacts
+An important engineering characteristic of this project is
+that the training and deployment pipeline is reproducible at
+the artifact level. The overload branch is supported by a
+Colab-oriented training bundle that packages the notebook
+generator, dataset handling scripts, and training configuration
+into one workflow. During deployment, the project also
+resolves a cross-platform packaging issue in which Windows-
+style backslash paths inside compressed data archives can break
+
+--- PAGE 5 ---
+Fig. 2. Actual outputs of the deployed checkpoints on representative local demo scenes used for qualitative inspection and desktop testing. The examples cover
+helmet-worn, no-helmet, overloading, and overcrowded riding cases.
+Linux-side training paths after extraction. On the application
+side, the PyQt front end integrates bilingual interface text,
+image/video/camera entry points, threshold controls, result
+tables, and file saving. Although these details are sometimes
+omitted in algorithm papers, they are essential for turning
+model outputs into a demonstrable campus-management tool.
+G. Evaluation Metrics
+The experiments use Precision, Recall, mAP50, and mAP50-
+95:
+Precision =
+TP
+TP + FP ,
+(3)
+Recall =
+TP
+TP + FN ,
+(4)
+where TP, FP, and FN denote true positives, false positives,
+and false negatives. mAP50 measures average precision at
+IoU = 0.5, while mAP50-95 averages AP across multiple IoU
+thresholds from 0.50 to 0.95. These metrics jointly reflect
+reliability, coverage, and localization quality.
+V. EXPERIMENTAL RESULTS AND ANALYSIS
+A. Helmet Branch: Comparison of Preserved Local Model
+Records
+The project preserves several local helmet-related YOLO
+training records. Table V compares four representative runs
+using the best checkpoint of each preserved training log. The
+attention-enhanced YOLOv8n model produces the best overall
+result, with mAP50 0.833 and mAP50-95 0.481. Compared
+with the plain YOLOv8n record, it improves mAP50 by 0.023
+and mAP50-95 by 0.026.
+Two observations are important. First, the plain YOLOv8n
+run is not the strongest local baseline; both YOLOv5n and
+
+--- PAGE 6 ---
+(a) Best-checkpoint metric comparison from preserved local training logs.
+(b) Validation mAP50 convergence trajectories of the same preserved runs.
+Fig. 3. Complementary views of the preserved helmet-branch experiments. The left panel compares best-checkpoint metrics, while the right panel shows that
+the best historical runs reach their peak mAP50 roughly between epochs 50 and 65.
+TABLE V
+COMPARISON OF REPRESENTATIVE LOCAL HELMET-BRANCH RECORDS
+Model
+Best epoch
+Precision
+Recall
+mAP50
+mAP50-95
+YOLOv5n
+64
+0.805
+0.764
+0.831
+0.464
+YOLOv8n
+53
+0.790
+0.769
+0.810
+0.455
+YOLO11n
+65
+0.810
+0.760
+0.821
+0.468
+YOLOv8n-attention
+50
+0.794
+0.777
+0.833
+0.481
+TABLE VI
+VALIDATION RESULTS OF THE OVERLOAD-RELATED BRANCH
+Class
+Precision
+Recall
+mAP50
+mAP50-95
+All classes
+0.631
+0.599
+0.636
+0.437
+Overcrowded
+0.455
+0.290
+0.312
+0.171
+Overloading
+0.883
+0.837
+0.917
+0.682
+Safe
+0.557
+0.670
+0.679
+0.457
+YOLO11n remain competitive. Second, the attention-enhanced
+YOLOv8n run produces the best overall validation quality
+and reaches its best historical checkpoint earlier than several
+alternatives. Figure 3 shows that all four preserved runs
+stabilize in a relatively narrow score band after the middle stage
+of training, which suggests that the final ranking is driven more
+by ceiling performance than by unusually late convergence.
+This gives the paper a stronger experimental basis than a
+simple “YOLOv8 is best” statement. At the same time, these
+results should still be interpreted as an empirical engineering
+comparison rather than a fully controlled ablation, because
+the preserved runs were not all retrained under identical seeds
+and schedules.
+B. Overload Branch: Per-Class Validation Performance
+The overload branch was validated on 250 images containing
+330 labeled instances. The overall result is precision 0.631,
+recall 0.599, mAP50 0.636, and mAP50-95 0.437. The per-
+class results are reported in Table VI.
+The most striking result is the gap between overloading
+and overcrowded. The overloading class already reaches
+mAP50 0.917, which is strong enough for practical project
+demonstration and campus-oriented warning. By contrast,
+overcrowded reaches only mAP50 0.312. Figure 4 makes
+the relationship between class frequency and validation quality
+visible: the weakest class is also the one with the smallest
+training and validation support. This does not fully prove
+causality, but it gives a concrete data-grounded explanation
+for why overload-related performance is uneven across raw
+labels.
+C. Current Deployed Checkpoints: Validation Curves and
+Confusion Patterns
+The model-comparison results above describe preserved his-
+torical training records. By contrast, Figure 5 reports validation
+artifacts exported from the current deployed checkpoints used
+for thesis-side system evaluation. This distinction is important
+for scientific honesty: the current deployed helmet checkpoint
+yields an all-class PR-curve summary around 0.809 mAP@0.5,
+which is consistent with a plain YOLOv8n-level deployment
+snapshot rather than with the best historical attention-enhanced
+record. For the overload checkpoint, the PR visualization
+reports class-wise AP values of approximately 0.315 for
+overcrowded, 0.904 for overloading, and 0.681 for safe, with
+an overall value of about 0.633 mAP@0.5.
+The two rows of Figure 5 are consistent with the numerical
+tables but reveal more structure. For the helmet branch,
+the deployed checkpoint shows the clearest separability on
+two_wheeler, while the main ambiguity lies between helmet
+and without, which is reasonable because both depend on
+head-region appearance and image quality. For the overload
+branch, the confusion matrix and PR curve point to the same
+conclusion already suggested by Table VI: overloading is the
+most stable unsafe category, whereas overcrowded remains
+the main source of confusion against other scene states and
+background.
+D. Qualitative Comparison Between Labels and Predictions
+Quantitative metrics alone do not fully show how the
+deployed checkpoints behave visually. Figure 6 therefore com-
+pares exported validation-label mosaics with the corresponding
+prediction mosaics for both branches. This comparison is
+especially helpful because it uses the same local evaluation
+artifacts that produced the metric tables, rather than external
+illustrative examples disconnected from the reported results.
+
+--- PAGE 7 ---
+Fig. 4. Real local evidence for the overload branch. The left panel reports verified train/valid class counts, and the right panel reports per-class precision,
+recall, and mAP50 on the validation set. The minority overcrowded class is also the weakest-performing class.
+For the helmet branch, the predictions largely preserve the
+rider and vehicle structure seen in the labels, which matches
+the relatively stable all-class PR behavior reported earlier.
+The remaining differences are concentrated around small head
+regions, where a missed helmet or a shifted head box can
+change the semantic interpretation of the rider. For the overload
+branch, the comparison is even more revealing: scenes that are
+clearly overloaded remain stable across labels and predictions,
+while borderline crowded scenes are visually harder to delimit.
+This qualitative pattern is fully consistent with the numerical
+gap between overloading and overcrowded, and it strengthens
+the justification for merging both raw labels into one user-
+facing overload / illegal passenger warning.
+E. System-Level Interpretation
+From a user perspective, the raw distinction between
+overcrowded and overloading is less important than whether
+the scene should trigger a passenger-carrying warning. This is
+precisely why the desktop application merges both categories
+into a single overload / illegal passenger output. The decision
+is not arbitrary: the validation results show that one overload-
+related class is already strong, while the weaker class is
+semantically adjacent. Merging them at the application layer
+therefore reduces UI ambiguity and better aligns the system
+with campus-management needs.
+VI. DISCUSSION
+A. Why the Paper Uses a Dual-Model Architecture
+The experiments support the decision to use two specialized
+detectors rather than one forced label space. The helmet branch
+is driven by small, local cues and benefits from architecture
+variation, as shown by the difference between YOLOv5n,
+YOLOv8n, YOLO11n, and YOLOv8n-attention. The overload
+branch is shaped more strongly by semantic scene composition
+and class imbalance. A single detector would have to reconcile
+both difficulty types simultaneously. The present dual-model
+design avoids that coupling while keeping the user-facing logic
+unified.
+B. Why Safe Is Trained but Hidden in the Interface
+The safe class plays an important negative-reference role in
+the overload dataset. Without such a class, the model would
+be more likely to over-predict violations whenever multiple
+riders or clutter appear in the frame. However, if every safe
+detection were rendered on screen during normal use, the
+interface would become noisy and visually crowded. The final
+system therefore separates model-space labels from user-space
+display: safe is preserved for learning and logical fusion, but
+suppressed by default in the front-end rendering.
+C. Rigorous Scope and Current Limitations
+This paper is deliberately grounded in the actual project and
+does not claim features that have not been implemented. It does
+not claim plate recognition, multi-object tracking across time,
+or formal legal e-ticket generation, although these directions
+are explored in the literature [36], [38]–[40]. In addition, the
+overload branch is evaluated on the preserved validation set
+rather than on a newly collected campus roadside benchmark.
+Finally, the helmet comparison is based on preserved local
+training records, which strengthens practical relevance but does
+not fully replace a strict controlled ablation. These limitations
+should be read as boundaries of the present system, not as
+hidden weaknesses.
+VII. CONCLUSION
+This paper presented a real-time multi-violation detection
+system for campus e-bikes using computer vision. The system
+is built around a dual-model architecture that separates helmet
+detection from overload-related detection and then fuses the
+two branches in a bilingual PyQt desktop application. The
+paper remains faithful to the implemented project and its
+real local evidence: a helmet dataset with 1,463 images and
+8,451 instances, an overload dataset with 1,251 images and
+
+--- PAGE 8 ---
+Fig. 5. Validation artifacts exported from the currently deployed checkpoints. The first row shows precision–recall curves, and the second row shows normalized
+confusion matrices for the helmet and overload branches.
+1,826 instances, preserved helmet-model training records, and
+a verified overload-branch validation report.
+The results show that the implemented system is already
+meaningful as a practical campus-oriented warning plat-
+form. The helmet branch achieves its best result with an
+attention-enhanced YOLOv8n record, while the overload
+branch performs especially well on the overloading class.
+The main weakness lies in the overcrowded class, whose
+underperformance is consistent with its smaller sample count
+and weaker semantic boundary. By merging overcrowded
+and overloading at the application layer, the final system
+produces outputs that are easier to interpret and closer to the
+real operational goal of detecting illegal passenger carrying.
+Future work can proceed in three directions: collecting more
+campus-specific overload data, introducing temporal reasoning
+or tracking across video frames as suggested by works such as
+[38], [39], and expanding the system toward richer roadside
+governance functions. Even without these extensions, the
+present project already demonstrates that a carefully designed
+dual-model pipeline can turn separate violation detectors into
+a coherent and deployable campus e-bike monitoring system.
+REFERENCES
+[1] A. Chairat, M. Dailey, S. Limsoonthrakul, M. Ekpanyapong, and D. R.
+KC, “Low cost, high performance automatic motorcycle helmet violation
+detection,” in Proceedings of the IEEE/CVF Winter Conference on
+Applications of Computer Vision (WACV), Mar. 2020.
+[2] F. W. Siebert and H. Lin, “Detecting motorcycle helmet use with deep
+learning,” Accident Analysis & Prevention, vol. 134, p. 105319, Jan.
+2020.
+[3] H. Lin, J. D. Deng, D. Albers, and F. W. Siebert, “Helmet use detection
+of tracked motorcycles using CNN-based multi-task learning,” IEEE
+Access, vol. 8, pp. 162 073–162 084, 2020.
+[4] A. Aboah, B. Wang, U. Bagci, and Y. Adu-Gyamfi, “Real-time multi-
+class helmet violation detection using few-shot data sampling technique
+and YOLOv8,” 2023.
+[5] G. Agorku, D. Agbobli, V. Chowdhury, K. Amankwah-Nkyi, A. Ogung-
+bire, P. A. Lartey, and A. Aboah, “Real-time helmet violation detection
+using YOLOv5 and ensemble learning,” 2023.
+[6] D. N.-N. Tran, L. H. Pham, H.-J. Jeon, H.-H. Nguyen, H.-M. Jeon, T. H.-
+P. Tran, and J. W. Jeon, “Robust automatic motorcycle helmet violation
+detection for an intelligent transportation system,” in Proceedings of the
+IEEE/CVF Conference on Computer Vision and Pattern Recognition
+Workshops (CVPRW), Jun. 2023, pp. 5341–5349.
+[7] S. Cui, T. Zhang, H. Sun, X. Zhou, W. Yu, A. Zhen, Q. Wu, and
+Z. He, “An effective motorcycle helmet object detection framework for
+intelligent traffic safety,” in Proceedings of the IEEE/CVF Conference
+on Computer Vision and Pattern Recognition Workshops (CVPRW), Jun.
+2023, pp. 5470–5476.
+[8] B.-S. Wang, P.-Y. Chen, Y.-K. Hsieh, J.-W. Hsieh, M.-C. Chang, J. He,
+S.-Y. Teng, H. Yue, and Y.-C. Tseng, “PRB-FPN+: Video analytics for
+enforcing motorcycle helmet laws,” in Proceedings of the IEEE/CVF
+Conference on Computer Vision and Pattern Recognition Workshops
+(CVPRW), Jun. 2023, pp. 5477–5485.
+
+--- PAGE 9 ---
+Fig. 6. Direct qualitative comparison between validation labels and validation predictions for the currently deployed checkpoints. Each row uses exported local
+evaluation artifacts from the corresponding branch.
+[9] V. H. Duong, Q. H. Tran, H. S. P. Nguyen, D. Q. Nguyen, and T. C.
+Nguyen, “Helmet rule violation detection for motorcyclists using a
+custom tracking framework and advanced object detection techniques,”
+in Proceedings of the IEEE/CVF Conference on Computer Vision and
+Pattern Recognition Workshops (CVPRW), Jun. 2023, pp. 5381–5390.
+[10] C.-M. Tsai, J.-W. Hsieh, M.-C. Chang, G.-L. He, P.-Y. Chen, W.-T.
+Chang, and Y.-K. Hsieh, “Video analytics for detecting motorcyclist
+helmet rule violations,” in Proceedings of the IEEE/CVF Conference
+on Computer Vision and Pattern Recognition Workshops (CVPRW), Jun.
+2023, pp. 5366–5374.
+[11] E. Soltanikazemi, A. Dhakal, B. K. Hatuwal, I. E. Toubal, A. Aboah,
+and K. Palaniappan, “Real-time helmet violation detection in AI city
+challenge 2023 with genetic algorithm-enhanced YOLOv5,” 2023.
+[12] Y. Chen, W. Zhou, Z. Zhou, B. Ma, C. Wang, Y. Shang, A. Guo, and
+T. Chu, “An effective method for detecting violation of helmet rule
+for motorcyclists,” in Proceedings of the IEEE/CVF Conference on
+Computer Vision and Pattern Recognition Workshops (CVPRW), Jun.
+2024, pp. 7085–7090.
+[13] H. Zhang, Z. Cui, and F. Su, “A coarse-to-fine two-stage helmet detection
+method for motorcyclists,” in Proceedings of the IEEE/CVF Conference
+on Computer Vision and Pattern Recognition Workshops (CVPRW), Jun.
+2024, pp. 7066–7074.
+[14] H. Vo, S. Tran, D. M. Nguyen, T. Nguyen, T. Do, D.-D. Le, and
+T. D. Ngo, “Robust motorcycle helmet detection in real-world scenarios:
+Using Co-DETR and minority class enhancement,” in Proceedings of
+the IEEE/CVF Conference on Computer Vision and Pattern Recognition
+Workshops (CVPRW), Jun. 2024, pp. 7163–7171.
+[15] T. Van Luong, H. S. P. Nguyen, D. K. Dinh, V. H. Duong, D. H. S. Vo,
+H. Vu, M. T. Hoang, and T. C. Nguyen, “Motorcyclist helmet violation
+detection framework by leveraging robust ensemble and augmentation
+methods,” in Proceedings of the IEEE/CVF Conference on Computer
+Vision and Pattern Recognition Workshops (CVPRW), Jun. 2024, pp.
+7027–7036.
+[16] M.-E. Otgonbold, G. Batnasan, and M. Gochoo, “Simple in-place data
+augmentation for surveillance object detection,” in Proceedings of the
+IEEE/CVF Conference on Computer Vision and Pattern Recognition
+Workshops (CVPRW), Jun. 2024, pp. 7208–7216.
+[17] Q. Hou, D. Zhou, and J. Feng, “Coordinate attention for efficient
+mobile network design,” in Proceedings of the IEEE/CVF Conference
+on Computer Vision and Pattern Recognition (CVPR), Jun. 2021, pp.
+13 713–13 722.
+[18] C.-Y. Wang, A. Bochkovskiy, and H.-Y. M. Liao, “YOLOv7: Trainable
+bag-of-freebies sets new state-of-the-art for real-time object detectors,”
+2022.
+[19] F. C. Akyon, S. O. Altinuc, and A. Temizel, “Slicing aided hyper
+inference and fine-tuning for small object detection,” 2022.
+[20] N. Carion, F. Massa, G. Synnaeve, N. Usunier, A. Kirillov, and
+S. Zagoruyko, “End-to-end object detection with transformers,” 2020.
+[21] Y. Zhang, P. Sun, Y. Jiang, D. Yu, F. Weng, Z. Yuan, P. Luo, W. Liu,
+and X. Wang, “ByteTrack: Multi-object tracking by associating every
+detection box,” in Computer Vision – ECCV 2022, 2022, pp. 1–21.
+[22] J. Cao, J. Pang, X. Weng, R. Khirodkar, and K. Kitani, “Observation-
+centric SORT: Rethinking SORT for robust multi-object tracking,” in
+Proceedings of the IEEE/CVF Conference on Computer Vision and
+Pattern Recognition (CVPR), Jun. 2023, pp. 9686–9696.
+[23] N. Aharon, R. Orfaig, and B.-Z. Bobrovsky, “BoT-SORT: Robust
+associations multi-pedestrian tracking,” 2022.
+[24] Z. Zong, G. Song, and Y. Liu, “DETRs with collaborative hybrid
+assignments training,” in Proceedings of the IEEE/CVF International
+Conference on Computer Vision (ICCV), Oct. 2023, pp. 6748–6758.
+[25] Y. Zhao, W. Lv, S. Xu, J. Wei, G. Wang, Q. Dang, Y. Liu, and J. Chen,
+“DETRs beat YOLOs on real-time object detection,” in Proceedings of
+the IEEE/CVF Conference on Computer Vision and Pattern Recognition
+(CVPR), Jun. 2024, pp. 16 965–16 974.
+
+--- PAGE 10 ---
+[26] J. Fang, L.-l. Li, J. Zhou, J. Xiao, H. Yu, C. Lv, J. Xue, and T.-S.
+Chua, “Abductive ego-view accident video understanding for safe driving
+perception,” in Proceedings of the IEEE/CVF Conference on Computer
+Vision and Pattern Recognition (CVPR), Jun. 2024, pp. 22 030–22 040.
+[27] D. C. Moura, S. Zhu, and O. Zvitia, “Nexar dashcam collision prediction
+dataset and challenge,” 2025.
+[28] K. Charoenpitaks, V.-Q. Nguyen, M. Suganuma, K. Arai, S. Totsuka,
+H. Ino, and T. Okatani, “TB-Bench: Training and testing multi-modal
+AI for understanding spatio-temporal traffic behaviors from dashcam
+images/videos,” 2025.
+[29] B. V. Kumar, D. Rawat, T. Kandalla, A. Nagariya, and K. Vemuri,
+“myEye2Wheeler: A two-wheeler indian driver real-world eye-tracking
+dataset,” 2025.
+[30] N. P. Desai, A. Etemad, and M. Greenspan, “CycleCrash: A dataset of
+bicycle collision videos for collision prediction and analysis,” 2024.
+[31] R. Goldshmidt, H. Scott, L. Niccolini, S. Zhu, D. Moura, and O. Zvitia,
+“BADAS: Context aware collision prediction using real-world dashcam
+data,” 2025.
+[32] Y. Wang, Q. Tang, W. Wei, C. Yang, D. Yang, C. Wang, L. Xu, and
+L. Chen, “CrowdRadar: a mobile crowdsensing framework for urban
+traffic green travel safety risk assessment,” Frontiers in Big Data, vol. 8,
+p. 1440816, Mar. 2025.
+[33] B. T. Gia, T. B. C. Khanh, H. H. Trong, T. T. Doan, T. Do, D.-D. Le,
+and T. D. Ngo, “Enhancing road object detection in fisheye cameras:
+An effective framework integrating SAHI and hybrid inference,” in
+Proceedings of the IEEE/CVF Conference on Computer Vision and
+Pattern Recognition Workshops (CVPRW), Jun. 2024, pp. 7227–7235.
+[34] X. Luo, Z. Cui, and F. Su, “FE-Det: An effective traffic object detection
+framework for fish-eye cameras,” in Proceedings of the IEEE/CVF
+Conference on Computer Vision and Pattern Recognition Workshops
+(CVPRW), Jun. 2024, pp. 7091–7099.
+[35] Q. Mu, Q. Yu, C. Zhou, L. Liu, and X. Yu, “Improved YOLOv8n model
+for detecting helmets and license plates on electric bicycles,” Computers,
+Materials & Continua, vol. 80, no. 1, pp. 449–466, 2024.
+[36] U. U. Deshpande, G. K. O. Michael, S. D. C. S. Araujo, V. Deshpande,
+R. Patil, R. A. A. Chate, V. R. Tandur, S. S. Goudar, S. Ingale,
+and V. Charantimath, “Computer-vision based automatic rider helmet
+violation detection and vehicle identification in indian smart city
+scenarios using NVIDIA TAO toolkit and YOLOv8,” Frontiers in
+Artificial Intelligence, vol. 8, Jul. 2025.
+[37] N. V. Hegde, A. Agarwal, and M. Moharir, “A novel AI-driven system
+for real-time detection of mirror absence, helmet non-compliance, and
+license plates using YOLOv8 and OCR,” 2025.
+[38] A. Goyal, D. Agarwal, A. Subramanian, C. V. Jawahar, R. K. Sarvadev-
+abhatla, and R. Saluja, “Detecting, tracking and counting motorcycle
+rider traffic violations on unconstrained roads,” in Proceedings of the
+IEEE/CVF Conference on Computer Vision and Pattern Recognition
+Workshops (CVPRW), Jun. 2022, pp. 4303–4312.
+[39] L.-H. Nguyen, T.-P. Nguyen, T.-H. Nguyen, G.-H. Dinh, M.-T. Tran,
+and T.-N. Le, “VisionGuard: Synergistic framework for helmet violation
+detection,” 2025.
+[40] D. Rawat, K. Gupta, A. B. Roy, and R. K. Sarvadevabhatla, “Dash-
+Cop: Automated e-ticket generation for two-wheeler traffic violations
+using dashcam videos,” in Proceedings of the Winter Conference on
+Applications of Computer Vision (WACV), Feb. 2025, pp. 5387–5397.

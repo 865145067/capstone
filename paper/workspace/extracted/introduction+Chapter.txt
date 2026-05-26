@@ -1,0 +1,25 @@
+Capstone Proposal
+Multimodal Speech–Gesture Recognition for People with Speech Impairments
+Zhong Zhuoqing 1235539
+zhongzh@kean.edu
+Background
+Individuals with speech or hearing impairments encounter ongoing challenges in conveying and comprehending information during daily communication.
+While sign language is effective within specific communities, it is not universally understood by non-signers.
+Recent advances in artificial intelligence—particularly in gesture recognition, speech processing, and language understanding—make it possible to build systems that bridge this communication divide through intuitive multimodal interaction.
+Problem Statement
+Existing assistive tools are mostly one-directional and limited in modality.
+Gesture recognition systems typically convert hand signs into static text, while speech recognition tools focus solely on transcribing spoken language.
+Few solutions enable bidirectional, context-aware interaction that connects gesture users and speakers in real-time.
+Therefore, there is a need for a unified system capable of translating gestures into speech or text and converting spoken language into expressive gesture animations, enhancing communication for both signers and non-signers.
+Objectives
+To design a multimodal system that supports gesture-to-text/speech and speech-to-gesture animation conversion.
+To enable non-signers and sign/gesture users to communicate smoothly through AI-driven interpretation.
+To evaluate system performance in accuracy, responsiveness, and perceived naturalness.
+Scope
+The project focuses on non-medical, everyday communication support for individuals with speech or hearing impairments.
+It will primarily utilize American Sign Language (ASL) datasets due to their accessibility and annotation quality, while maintaining flexibility for future integration of Chinese Sign Language (CSL) or other national sign languages.
+Open and ethically compliant datasets will be used for gesture and speech processing tasks.
+Introduction
+Communication is one of the most essential parts of daily life, yet for individuals with speech or hearing impairments, it can be difficult to interact smoothly with others. Although sign language provides an effective way of expression, it is often only understood by people who have learned it. At the same time, many existing assistive technologies focus on only one direction of communication, such as converting speech into text or recognizing gestures as isolated words. These systems are helpful, but they do not fully support natural, two-way interaction between signers and non-signers.
+With the rapid development of artificial intelligence, especially in computer vision, speech recognition, and natural language processing, it is now possible to build smarter communication tools that combine multiple input and output modes. A multimodal system that understands both gestures and speech can help reduce communication barriers and improve accessibility in everyday situations.
+This project proposes a multimodal speech–gesture recognition system for people with speech impairments. The system aims to translate gestures into text or speech and convert spoken language into gesture animations, creating a more interactive and inclusive communication experience. By combining gesture recognition, speech processing, and visual generation, this study seeks to develop a practical assistive solution that supports more effective and natural human communication.

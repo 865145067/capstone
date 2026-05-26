@@ -1,0 +1,14 @@
+# API and Gradio bind addresses (used by main.py and app/gradio_app.py)
+api_host: 127.0.0.1
+api_port: 8000
+gradio_host: 127.0.0.1
+gradio_port: 7861
+log_level: info
+
+# Relative to project root; uploads and export paths use artifacts/exports/
+artifacts_dir: artifacts
+
+# Absolute path on D: — large assets live outside the repo (see pipelines/download_capstone_data.py)
+data_root: D:/capstone_data
+# Phase 1+ default for isolated sign recognition: aslcitizen | wlasl | msasl
+gesture_dataset: aslcitizen

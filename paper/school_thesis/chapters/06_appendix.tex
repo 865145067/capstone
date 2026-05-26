@@ -1,0 +1,73 @@
+\chapter{Supplementary Appendix}
+
+\section{\rev{Dataset Screenshots and Metadata Samples}}
+\rev{This appendix preserves the dataset-evidence material requested during review. The main chapter already uses these screenshots as implementation evidence, and the appendix repeats them here so that the supporting dataset record remains easy to locate during checking.}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{multimodal_dataset_samples.png}
+    \caption{\rev{Supplementary dataset screenshots and metadata evidence.}}
+    \label{fig:appendix_dataset_samples_school}
+\end{figure}
+\FloatBarrier
+
+\profresponse{The supervisor requested an appendix that lists dataset screenshots.}{Appendix~A now includes the dataset-evidence figure so that the WLASL30 sample, LibriSpeech sample, and retrieval-asset sample remain available as standalone supporting material beyond the main chapter discussion.}
+
+\section{\rev{Full WLASL30 Class Label List}}
+\rev{The final deployed WLASL30 benchmark uses the 30 retained labels listed in Table~\ref{tab:appendix_wlasl_labels_school}. Keeping the full label list in the appendix makes the confusion matrix, class-distribution plot, and deployed predictions easier to interpret without overloading the main chapter.}
+
+\begin{table}[H]
+    \centering
+    \footnotesize
+    \setlength{\tabcolsep}{8pt}
+    \renewcommand{\arraystretch}{1.15}
+    \begin{revblock}
+    \begin{tabular}{lllll}
+        \toprule
+        1. drink & 7. go & 13. thanksgiving & 19. dark & 25. woman \\
+        2. thin & 8. who & 14. bed & 20. deaf & 26. accident \\
+        3. computer & 9. candy & 15. bowling & 21. no & 27. apple \\
+        4. before & 10. cousin & 16. later & 22. walk & 28. last \\
+        5. yes & 11. help & 17. shirt & 23. hot & 29. secretary \\
+        6. cool & 12. mother & 18. tall & 24. what & 30. short \\
+        \bottomrule
+    \end{tabular}
+    \end{revblock}
+    \caption{\rev{Full label list of the deployed WLASL30 benchmark.}}
+    \label{tab:appendix_wlasl_labels_school}
+\end{table}
+
+\profresponse{The supervisor requested the number of class labels and the label list used by the prediction model.}{The appendix now records all 30 WLASL30 labels used by the deployed gesture classifier so that the benchmark vocabulary is explicit and traceable.}
+
+\section{\rev{Expanded Python Environment and Interface Evidence}}
+\rev{The main chapter lists the principal runtime libraries. Table~\ref{tab:appendix_requirements_school} expands that record by preserving the project requirement list, and Fig.~\ref{fig:appendix_interface_school} repeats the multimodal interface screenshots as supplementary implementation evidence.}
+
+\begin{table}[H]
+    \centering
+    \footnotesize
+    \setlength{\tabcolsep}{8pt}
+    \renewcommand{\arraystretch}{1.15}
+    \begin{revblock}
+    \begin{tabular}{llll}
+        \toprule
+        fastapi & uvicorn & pydantic & gradio \\
+        pyyaml & openai-whisper & torch & numpy \\
+        requests & yt-dlp & huggingface\_hub & opencv-python \\
+        matplotlib & torchvision & transformers & sentencepiece \\
+        soundfile & pyttsx3 & openai & python-dotenv \\
+        \bottomrule
+    \end{tabular}
+    \end{revblock}
+    \caption{\rev{Project requirement list preserved in the appendix.}}
+    \label{tab:appendix_requirements_school}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{multimodal_interface_samples.png}
+    \caption{\rev{Supplementary interface screenshots with real input data.}}
+    \label{fig:appendix_interface_school}
+\end{figure}
+\FloatBarrier
+
+\profresponse{The supervisor requested that implementation evidence and Python library documentation remain visible in the final thesis package.}{The appendix preserves the full requirement list and repeats the real interface screenshots so that the implementation evidence is easy to review even without searching through the main chapter.}

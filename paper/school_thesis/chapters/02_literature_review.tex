@@ -1,0 +1,59 @@
+\chapter{Literature Review}
+
+\section{Introduction}
+This project sits between sign-language recognition, speech technology, gesture production, and accessibility-oriented system design. The literature review therefore needs to cover more than one technical area. The final implementation depends on public datasets, structured gesture representations, and deployment-ready speech models, while the main experimental contribution remains in isolated sign understanding.
+
+\section{Sign Language Datasets and Benchmarks}
+Large public datasets have been central to recent progress in sign-language research. WLASL~\cite{li2020wlasl} introduced a broad word-level benchmark with a large gloss vocabulary and diverse signers, and it remains one of the most widely used references for isolated sign recognition. MS-ASL~\cite{joze2019msasl} expanded vocabulary size and signer diversity further, which made larger-vocabulary studies more practical. Together, these datasets support evaluation not only of raw recognition accuracy, but also of how models generalize across video conditions and signers.
+
+For continuous sign recognition and translation, RWTH-PHOENIX-Weather~\cite{forster2012phoenix} and How2Sign~\cite{duarte2021how2sign} provide aligned visual and linguistic signals that support more complex sequence-level tasks. Their value to the current thesis lies less in direct final training and more in guiding the broader multimodal design. They show how visual gesture input can be linked to language sequences and how gesture generation or translation can be positioned as part of a larger communication framework.
+
+Researchers have also noted that sign-language datasets come with annotation, domain, and representational challenges~\cite{bragg2019interdisciplinary,desisto2022challenges}. That point matters here because a deployable capstone system cannot assume that every metadata entry in a public corpus is directly usable in a local environment. The thesis addresses this issue by explicitly curating the local WLASL benchmark used in the final experiments.
+
+\section{Modeling Strategies for Sign Understanding}
+Modern sign-understanding research spans RGB video models, sequence encoders, skeleton-based approaches, and vision-language methods. The broader video-recognition literature also shows that temporal modeling and pretraining can be highly effective for action understanding, with recent video foundation models such as VideoMAE~\cite{tong2022videomae} serving as representative examples. These directions naturally motivate experiments on sign videos as well.
+
+In sign-language recognition and translation more specifically, transformer-based and sequence-to-sequence approaches such as Neural Sign Language Translation~\cite{camgoz2018nslt}, Sign Language Transformers~\cite{camgoz2020slttransformer}, and later gloss-free pretraining strategies~\cite{zhou2023gfslt} demonstrate the potential of end-to-end visual-language learning. However, these methods are often associated with sentence-level corpora, larger training regimes, and more translation-oriented objectives than the isolated-sign benchmark emphasized in this thesis.
+
+Structured or phonology-aware cues remain highly useful. Landmark- or skeleton-based approaches represent movement through keypoints rather than raw pixels, which brings the representation closer to hand shape, body location, and motion patterns. OpenPose~\cite{cao2017openpose}, MediaPipe~\cite{lugaresi2019mediapipe}, MediaPipe Hands~\cite{zhang2020mediapipehands}, and BlazePose Holistic~\cite{grishchenko2022blazepose} provide practical tools for extracting these cues. Kezar \emph{et al.}~\cite{kezar2023phonology} further show that sign-aware structure can outperform generic RGB representations. That line of work directly motivates the landmark-driven direction used in this thesis.
+
+\section{Speech Technologies and Gesture-Oriented Output}
+The speech branch of multimodal communication systems benefits from several mature lines of work. Common Voice~\cite{ardila2020commonvoice} and LibriSpeech~\cite{panayotov2015librispeech} remain foundational corpora for automatic speech recognition research. More recently, Whisper~\cite{radford2022whisper} has made robust transcription widely accessible in practical deployments. This maturity allows the present project to integrate a strong speech-to-text pathway without needing to treat ASR as the primary experimental contribution.
+
+Text-to-speech and gesture production form the outward-facing response side of the system. Neural speech synthesis is now mature enough for practical deployment, as illustrated by systems such as FastSpeech~2~\cite{ren2020fastspeech2}. In the gesture domain, works such as Text2Sign~\cite{stoll2020text2sign} show how language can be rendered into sign or motion sequences. These studies motivate the text-to-gesture direction in the proposal, even though the final prototype adopts retrieval-based rendering over indexed sign clips rather than training a fully generative sign-production network.
+
+\section{Multimodal Communication Systems}
+One of the clearest gaps in the literature lies between single-task research systems and real communication needs. A practical assistive platform cannot treat gesture, speech, and text as isolated silos. It has to support movement among modalities. Position papers in the sign-language community make a similar point when they argue that recognition, translation, and generation should be studied with broader accessibility and communication contexts in mind~\cite{bragg2019interdisciplinary,desisto2022challenges}.
+
+This thesis differs from most single-task systems by deliberately integrating multiple communication pathways into one deployed prototype. At the same time, it avoids making weak claims of full multimodal intelligence by clearly identifying gesture understanding as the main trainable research contribution and treating the other branches as integrated but differently realized components.
+
+\subsection{Open-Source Video Sign-Language Systems}
+Besides research papers, several open-source projects are directly relevant to the present system design. OpenHands~\cite{selvaraj2021openhands} is the closest match to the current thesis because it is a pose-based sign-language recognition toolkit with documented support for WLASL, dataset abstractions, config-based training, and inference utilities. This kind of open-source tooling is useful because it shows how benchmark alignment, metadata handling, and deployable inference utilities can be organized in practice.
+
+\section{Research Gaps and Challenges}
+Several gaps remain. Many sign-language studies focus on benchmarking or model comparison without linking the result back to a deployed multimodal system. Many application-level prototypes integrate useful modules but do not contribute a deeply trained and carefully evaluated recognition branch. Public datasets also do not automatically become clean local benchmarks; preservation, readability, and split consistency still matter.
+
+These gaps shape the structure of the present thesis. The project keeps the multimodal communication goal from the proposal while tracing a detailed experimental history for one core branch. In that sense, it combines system integration with a careful gesture-model development process.
+
+\begin{table}[H]
+    \centering
+    \footnotesize
+    \setlength{\tabcolsep}{4pt}
+    \renewcommand{\arraystretch}{1.15}
+    \begin{tabular}{>{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{6.8cm}}
+        \toprule
+        Study & Task focus & Difference from this thesis \\
+        \midrule
+        Li \emph{et al.}~\cite{li2020wlasl}; Joze and Koller~\cite{joze2019msasl} & Word-level sign benchmarks & Establish the isolated-sign benchmark landscape used in this thesis, but do not present a deployed multimodal communication prototype. \\
+        Duarte \emph{et al.}~\cite{duarte2021how2sign}; Forster \emph{et al.}~\cite{forster2012phoenix} & Continuous sign corpora & Motivate translation and generation pathways from the proposal, while remaining context and extension targets rather than the final benchmark. \\
+        Camgoz \emph{et al.}~\cite{camgoz2018nslt,camgoz2020slttransformer}; Zhou \emph{et al.}~\cite{zhou2023gfslt} & Sign translation models & Show the strength of end-to-end visual-language learning, whereas this thesis emphasizes deployed isolated-sign understanding inside a multimodal system. \\
+        Lugaresi \emph{et al.}~\cite{lugaresi2019mediapipe}; Zhang \emph{et al.}~\cite{zhang2020mediapipehands}; Grishchenko \emph{et al.}~\cite{grishchenko2022blazepose}; Cao \emph{et al.}~\cite{cao2017openpose} & Landmark and pose foundations & Provide the structured motion cues that make the final sign-aware gesture representation possible. \\
+        This work & Multimodal prototype + trained gesture branch & Integrates four communication pathways, curates a verified WLASL benchmark, and reaches 70.59\% test top-1 on WLASL30. \\
+        \bottomrule
+    \end{tabular}
+    \caption{Comparison with related studies.}
+    \label{tab:related_compare_school}
+\end{table}
+
+\section{Summary}
+No single prior line of work covers the full combination of goals addressed here. Large sign datasets and sign models motivate the gesture-understanding branch. Speech corpora and ASR systems motivate the transcription branch. Sign-generation studies motivate gesture-oriented output, while accessibility-oriented perspectives explain why these pieces should be integrated. Chapter 3 shows how these strands come together in the final system and how the gesture-understanding branch is designed and trained.

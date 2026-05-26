@@ -1,0 +1,58 @@
+\chapter{Introduction}
+
+\section{Background}
+Everyday communication becomes difficult when the people in a conversation do not share the same modality. A signer may need gesture input converted into text or speech so that a non-signer can understand it. A spoken utterance may need to be transcribed or turned into gesture-oriented output for sign-based communication. In practice, these needs rarely appear one at a time. Real conversation moves back and forth among gesture, speech, and text.
+
+Recent progress in computer vision, speech recognition, pose estimation, and multimodal learning makes integrated communication systems much more practical than they were a few years ago. Public sign-language datasets such as WLASL~\cite{li2020wlasl}, MS-ASL~\cite{joze2019msasl}, How2Sign~\cite{duarte2021how2sign}, and RWTH-PHOENIX-Weather~\cite{forster2012phoenix} have expanded the benchmark space for gesture and sign understanding. Large speech corpora such as Common Voice~\cite{ardila2020commonvoice} and LibriSpeech~\cite{panayotov2015librispeech}, together with models such as Whisper~\cite{radford2022whisper}, have made high-quality transcription widely available. Taken together, these developments make it realistic to connect gesture, speech, and text within a single user-facing system.
+
+The original proposal for this capstone project was framed as a multimodal speech-gesture communication system for users with speech or hearing impairments. The aim was not only to recognize gestures or transcribe speech in isolation, but to support communication across several modalities inside one system. The final thesis keeps that goal in place. It presents a deployable multimodal prototype, and the gesture-understanding branch remains the main trained and experimentally validated component.
+
+\section{Problem Statement}
+Although accessible communication technologies have improved, many existing systems still support only one direction of interaction. Gesture-recognition systems often map isolated signs to text labels without supporting the rest of the conversation. Speech-recognition systems transcribe spoken language into text but usually stop there. Sign-generation studies, meanwhile, often treat sequence generation or translation as standalone research problems rather than as part of a broader communication workflow.
+
+This leaves an obvious practical gap. In real interactions, users do not stay in one modality. They may need to move from gesture to text, from speech to text, or from text to gesture depending on the partner and the situation. A gesture-only or speech-only tool does not cover that broader communication process. A more useful system keeps several pathways inside the same interface and service architecture.
+
+At the same time, a complete multimodal system should still include a trainable and carefully evaluated component rather than only stitching together existing modules. In this thesis, that depth is concentrated in the gesture-understanding branch. The central challenge is therefore to build a coherent multimodal system while also making a serious experimental contribution on gesture understanding.
+
+\section{\rev{Research Question, Hypothesis, and Contributions}}
+\subsection{\rev{Research Question}}
+\rev{This thesis is guided by the following research question: \emph{How can a multimodal communication system integrate gesture-to-text, speech-to-text, text-to-speech, and text-to-gesture functions within one deployable interface while preserving a strong and experimentally validated gesture-understanding branch?}}
+
+\subsection{\rev{Working Hypothesis}}
+\rev{The working hypothesis is that a sign-aware landmark representation, combined with a class-balanced Random Forest classifier and a conservative confidence-aware rerank policy, can outperform generic RGB and deep-feature baselines on the curated WLASL30 benchmark while remaining practical for deployment inside the multimodal prototype.}
+
+\subsection{\rev{Contributions of This Work}}
+\begin{revblock}
+\begin{enumerate}
+    \item This thesis delivers a deployed multimodal communication prototype that supports gesture-to-text, speech-to-text, text-to-speech, and text-to-gesture retrieval inside one interface.
+    \item It constructs a verified local WLASL30 benchmark by aligning metadata, readable local files, split preservation, and deployed inference behavior.
+    \item It develops a landmark-driven gesture-understanding branch built around HolisticFocusV2 features, a class-balanced Random Forest classifier, and a conservative rerank policy.
+    \item It reports the full ablation path from generic baselines to the final deployed recognizer rather than presenting only a single final checkpoint.
+\end{enumerate}
+\end{revblock}
+
+\profresponse{Though the thesis listed the objectives of the work, Chapter 1 did not explicitly state the research question, hypothesis, or contribution of the work.}{A dedicated section has been added to separate the research question from the project objectives, state the working hypothesis behind the final gesture model, and list the concrete system-level and research-level contributions of the thesis.}
+
+\section{Project Objectives}
+Based on the proposal and the final implemented system, the objectives of this thesis are as follows.
+
+\begin{enumerate}
+    \item \rev{To develop and implement a multimodal communication prototype that supports gesture-to-text, speech-to-text, text-to-speech, and text-to-gesture interaction in a unified application.}
+    \item To construct a reliable gesture-understanding benchmark from WLASL by aligning metadata, training, evaluation, and deployed inference with the preserved local video corpus.
+    \item To train and optimize a gesture-understanding model that improves substantially over early RGB and generic temporal baselines.
+    \item To integrate the final trained gesture model into the deployed prototype so that the research contribution is visible in the end-to-end application rather than remaining only an offline experiment.
+\end{enumerate}
+
+\profresponse{The supervisor noted that Objective 1 should not claim unsupported system design when the project mainly integrates existing APIs and implemented services.}{Objective 1 now uses \emph{develop and implement} rather than \emph{design and implement}. The objective list is framed around implementation, benchmarking, training, and deployment evidence rather than a claim of inventing a new system architecture from scratch.}
+
+\section{Scope}
+This thesis focuses on a multimodal communication system for everyday non-medical interaction. The project is centered on American Sign Language related datasets because they are publicly accessible and well documented, but the overall \rev{system architecture} is sufficiently modular to support future extension to other sign languages or additional datasets.
+
+Within the final system, the gesture-understanding branch is the main trainable research component. The speech branch is implemented through Whisper-based transcription, and the text-to-gesture branch is implemented through retrieval over captioned sign video assets rather than through a fully generative sign-production model. These \rev{implementation choices} keep the broader multimodal objective in view while grounding the thesis in modules that are fully implemented and experimentally supported.
+
+The thesis does not claim to solve continuous sign translation, open-domain conversational understanding, or full sign animation synthesis. What it does provide is a practical multimodal communication workflow together with a trained isolated-sign understanding model that operates inside that workflow.
+
+\section{Thesis Structure}
+\rev{The remainder of this thesis is organized into four additional chapters and one appendix. Chapter 2 reviews prior work on sign-language datasets, sign-understanding models, speech technologies, gesture rendering, and multimodal communication systems. Chapter 3 presents the implemented system architecture and methodology, including WLASL benchmark curation, the final gesture-understanding pipeline, the multimodal routing logic, and the end-to-end working algorithm. Chapter 4 reports implementation evidence, dataset screenshots, interface screenshots, code and library summaries, training history, quantitative metrics, and prototype-level results. Chapter 5 concludes the thesis and outlines future extensions. Appendix A collects the full WLASL30 class label list, dataset evidence, environment details, and supplementary implementation material requested for review.}
+
+\profresponse{The revised thesis needed a clearer roadmap showing where the new research-question framing, system workflow evidence, implementation screenshots, and appendix materials are located.}{The chapter-structure paragraph now points directly to the revised Chapter 3 workflow and algorithm material, the expanded Chapter 4 implementation evidence, and the appendix sections that collect supporting dataset and environment documentation.}

@@ -1,0 +1,8 @@
+Stage,Val,Test
+Deep baseline,30.14,23.53
+Pose / Fusion,32.88,33.33
+Holistic,54.79,54.9
+Tuned Holistic,58.9,60.78
+Holistic Focus,58.9,64.71
+Holistic FocusV2,58.9,66.67
+FocusV2 + Rerank,61.64,70.59

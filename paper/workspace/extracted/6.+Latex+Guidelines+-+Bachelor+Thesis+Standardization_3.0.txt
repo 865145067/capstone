@@ -1,0 +1,89 @@
+
+--- PAGE 1 ---
+Bachelor Thesis Standardization (Latex) 
+ 
+The format of the thesis template is as follows: 
+Formatting Aspect 
+Current Setting 
+Set via (LaTeX Code) 
+Document Class 
+book, 12pt, oneside 
+\documentclass[12pt,oneside]{book} 
+Main Font 
+Latin Modern Roman 
+(default) 
+\usepackage{fontspec} is used 
+But \rmdefault, {font name} can also 
+be used. 
+Line Spacing 
+Double Space (updated) 
+\begin{document} 
+\begin{spacing}{2.0} 
+… 
+\end{spacing} 
+\end{document} 
+Margins 
+LaTeX default (approx. 
+1.5in left, 1in right) 
+\usepackage{geometry} can be used 
+Chapter Title 
+Format 
+Bold, Huge font, 20pt 
+before/40pt after 
+\usepackage{titlesec} 
+Headers & Footers 
+Chapter title top-left, page 
+number bottom-center 
+\usepackage{fancyhdr}, 
+\pagestyle{fancy} 
+TOC Font Size 
+12pt for 
+chapter/section/subsection 
+\tocloft customization 
+Figures & Tables 
+Handled with \graphicx, 
+\usepackage{graphicx}, 
+\usepackage{float}, 
+\usepackage{booktabs} 
+ 
+Front Matter 
+Roman numerals, plain 
+page style 
+\pagenumbering{roman}, 
+\pagestyle{plain} 
+Main Matter 
+Arabic numerals, fancy 
+page style 
+\mainmatter, \pagestyle{fancy} 
+Bibliography 
+Manual entries via 
+thebibliography 
+\begin{thebibliography}{99} 
+ 
+The Content Standards: 
+Component 
+Suggested Standard 
+Notes 
+Total Word Count 
+5,000–8,000 words 
+Chapters 1–5 
+Abstract Length 
+250–300 words 
+Should be self-contained 
+and summarize the 
+purpose, method, and 
+results. 
+Number of Keywords 
+3–5 Keywords 
+Separated by semicolons; 
+used for indexing. 
+Number of References 
+15–30 
+Depending on the research 
+depth, a minimum of 15 
+scholarly sources. 
+Bibliography Style 
+IEEE 
+Use IEEEtran BibTeX style 
+or manual IEEE format. 
+ 

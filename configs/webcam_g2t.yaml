@@ -1,0 +1,9 @@
+# Optional: run **isolated sign recognition** (ISLR) on webcam/upload when manifest + SSVP neural path miss.
+# Trained with `pipelines/train_gesture.py` on WLASL or ASL Citizen (gloss labels, not full English sentences).
+# Set `enabled: true` and point `islr_checkpoint` to e.g. `artifacts/checkpoints/gesture/gesture_cnn_lstm_*.pt`
+
+enabled: false
+islr_checkpoint: null
+# Must match the checkpoint (see train_gesture.py --model-name)
+islr_model_name: cnn_lstm
+islr_top_k: 5
