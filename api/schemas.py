@@ -7,7 +7,7 @@ class GestureRequest(BaseModel):
     top_k: int = Field(default=1, ge=1, le=10, description="Return top-k gesture candidates")
     gesture_backend: str | None = Field(
         default=None,
-        description="Optional G2T backend override: wlasl_rule_rerank | ssvp_manifest | ssvp_wsl | legacy",
+        description="Optional G2T backend override: wlasl_rule_rerank | ssvp_manifest | legacy",
     )
 
 

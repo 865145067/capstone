@@ -214,7 +214,7 @@ import numpy as np
 router = MultimodalRouter()
 speech_service = SpeechService()
 tts_service = TTSService()
-_GESTURE_BACKENDS = ["wlasl_rule_rerank", "ssvp_manifest", "ssvp_wsl", "legacy"]
+_GESTURE_BACKENDS = ["wlasl_rule_rerank", "ssvp_manifest", "legacy"]
 
 
 def _sample_dm70_demo_video_paths() -> list[str]:
@@ -270,11 +270,6 @@ def _gesture_backend_help(gesture_backend: str) -> str:
             "**Backend:** `legacy`  \n"
             "Uses the older lookup / RGB baseline path from `gesture_config.yaml`.  \n"
             "This is kept for comparison and fallback."
-        )
-    if backend == "ssvp_wsl":
-        return (
-            "**Backend:** `ssvp_wsl`  \n"
-            "Uses the WSL-based SignT5 translation path when matching `.pt` features and checkpoints exist."
         )
     return (
         "**Backend:** `ssvp_manifest`  \n"
@@ -670,7 +665,8 @@ with gr.Blocks(title="Capstone Multimodal Demo") as demo:
             )
             gr.Markdown(
                 "This tab is the primary gesture-to-text demo surface. By default it uses the trained WLASL30 `wlasl_rule_rerank` pipeline, "
-                "while SSVP and legacy backends remain available as baselines. Use the quick-pick samples for stable thesis screenshots, then switch to your own clips."
+                "while the DailyMoth `ssvp_manifest` baseline and the `legacy` fallback remain available for comparison. "
+                "Use the quick-pick samples for stable thesis screenshots, then switch to your own clips."
             )
             g_pick = gr.Dropdown(
                 label=_gesture_picker_label("wlasl_rule_rerank"),
@@ -781,7 +777,7 @@ with gr.Blocks(title="Capstone Multimodal Demo") as demo:
             gr.Markdown(
                 "This module is a retrieval-style visual response backend rather than a generative sign model. "
                 "`retrieval_dm70` returns the closest single clip, `llm_multiretrieve_dm70` splits a sentence and stitches multiple clips, "
-                "`text_to_pose_preview` shows a lightweight pose visualization, and `lexicon_video` uses a small lexicon-based video mapping. "
+                "and `text_to_pose_preview` shows a lightweight pose visualization. "
                 "For live demos, start with `retrieval_dm70` because it is the fastest and most stable mode."
             )
             t2g_mode = gr.Dropdown(
@@ -790,7 +786,6 @@ with gr.Blocks(title="Capstone Multimodal Demo") as demo:
                     "llm_multiretrieve_dm70",
                     "retrieval_dm70",
                     "text_to_pose_preview",
-                    "lexicon_video",
                 ],
                 value="retrieval_dm70",
             )
@@ -819,7 +814,7 @@ with gr.Blocks(title="Capstone Multimodal Demo") as demo:
             gr.Markdown(
                 "Upload or record a short clip, then run the same gesture pipeline used in the main demo tab. "
                 "This view is designed for live input and quick fallback testing. For the trained result, keep "
-                "`wlasl_rule_rerank` selected. Legacy and SSVP routes remain available for comparison."
+                "`wlasl_rule_rerank` selected. The `ssvp_manifest` baseline and `legacy` route remain available for comparison."
             )
             w_vid = gr.Video(
                 label="Live or uploaded clip",
