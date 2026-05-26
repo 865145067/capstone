@@ -1,6 +1,7 @@
 \chapter{Implementation, Results, and Discussion}
 
 \section{Implementation}
+\subdesc{This section documents the software environment, implementation evidence, data records, and configuration details that support the final prototype.}
 \subsection{Software Framework}
 The complete project is implemented in Python and combines several libraries and services. FastAPI is used to expose the major inference routes, while Gradio provides the interactive front end used for gesture uploads, speech transcription, text-to-speech playback, and text-to-gesture rendering. The gesture-understanding branch relies on MediaPipe for landmark extraction and scikit-learn for the final Random Forest and rerank logic. The speech branch uses Whisper for transcription, and the remaining user-facing modules are integrated as complementary pathways within the same interface.
 
@@ -11,9 +12,11 @@ The implementation is modular in structure. Dataset loading, feature extraction,
 
 \begin{table}[H]
     \centering
+    \caption{\rev{Main Python libraries used in the final implementation.}}
+    \label{tab:library_stack_school}
     \footnotesize
     \setlength{\tabcolsep}{4pt}
-    \renewcommand{\arraystretch}{1.15}
+    \renewcommand{\arraystretch}{1.0}
     \begin{revblock}
     \begin{tabular}{>{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}p{7.0cm}}
         \toprule
@@ -30,15 +33,15 @@ The implementation is modular in structure. Dataset loading, feature extraction,
         \bottomrule
     \end{tabular}
     \end{revblock}
-    \caption{\rev{Main Python libraries used in the final implementation.}}
-    \label{tab:library_stack_school}
 \end{table}
 
 \begin{table}[H]
     \centering
+    \caption{\rev{Main code modules analyzed in the final thesis implementation.}}
+    \label{tab:code_modules_school}
     \footnotesize
     \setlength{\tabcolsep}{4pt}
-    \renewcommand{\arraystretch}{1.15}
+    \renewcommand{\arraystretch}{1.0}
     \begin{revblock}
     \begin{tabular}{>{\raggedright\arraybackslash}p{4.1cm} >{\raggedright\arraybackslash}p{7.8cm}}
         \toprule
@@ -54,8 +57,6 @@ The implementation is modular in structure. Dataset loading, feature extraction,
         \bottomrule
     \end{tabular}
     \end{revblock}
-    \caption{\rev{Main code modules analyzed in the final thesis implementation.}}
-    \label{tab:code_modules_school}
 \end{table}
 
 \profresponse{The supervisor asked for the Python libraries used in the implementation and for analysis of the code that produced the training and deployed behavior.}{The revised chapter now lists the main runtime libraries with versions and identifies the code modules responsible for interface control, routing, dataset loading, the final gesture backend, temporal landmark training, and evaluation. The full requirement list is preserved in Appendix~A.}
@@ -68,7 +69,7 @@ All experiments were conducted on a workstation with an Intel Core i9-14900HX CP
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{multimodal_dataset_samples.png}
+    \makebox[\textwidth][c]{\includegraphics[width=1.08\textwidth]{multimodal_dataset_samples.png}}
     \caption{\rev{Representative dataset evidence used in the implementation.}}
     \label{fig:dataset_samples_school}
 \end{figure}
@@ -76,9 +77,11 @@ All experiments were conducted on a workstation with an Intel Core i9-14900HX CP
 
 \begin{table}[H]
     \centering
+    \caption{\rev{Datasets, attributes, and implemented roles in the final system.}}
+    \label{tab:dataset_spec_school}
     \footnotesize
     \setlength{\tabcolsep}{4pt}
-    \renewcommand{\arraystretch}{1.15}
+    \renewcommand{\arraystretch}{1.0}
     \begin{revblock}
     \begin{tabular}{>{\raggedright\arraybackslash}p{2.5cm} >{\raggedright\arraybackslash}p{4.8cm} >{\raggedright\arraybackslash}p{5.6cm}}
         \toprule
@@ -90,16 +93,14 @@ All experiments were conducted on a workstation with an Intel Core i9-14900HX CP
         \bottomrule
     \end{tabular}
     \end{revblock}
-    \caption{\rev{Datasets, attributes, and implemented roles in the final system.}}
-    \label{tab:dataset_spec_school}
 \end{table}
 
-\rev{Figure~\ref{fig:interface_samples_school} shows the implemented interface with real input data for the four deployed pathways. The gesture panel uses a real WLASL clip, the speech panel uses a real LibriSpeech file, the text-to-speech panel shows generated waveform output, and the text-to-gesture panel shows a retrieved sign clip. These screenshots are important because the capstone is not only an offline classifier report; the deployed interface itself is part of the deliverable.}
+\rev{Figure~\ref{fig:interface_samples_school} shows one deployed interface screenshot with real input data from the gesture-to-text pathway. The example uses a real WLASL clip and is included as implementation evidence because the thesis evaluates not only an offline classifier, but also a working multimodal interface.}
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{multimodal_interface_samples.png}
-    \caption{\rev{Implemented interface screenshots with real input data.}}
+    \includegraphics[width=0.78\textwidth]{gesture_to_text_ui_cropped.png}
+    \caption{\rev{Implemented interface screenshot with real gesture input data.}}
     \label{fig:interface_samples_school}
 \end{figure}
 \FloatBarrier
@@ -109,9 +110,11 @@ All experiments were conducted on a workstation with an Intel Core i9-14900HX CP
 \subsection{\rev{Training Configuration}}
 \begin{table}[H]
     \centering
+    \caption{\rev{Training configuration for the documented gesture branches.}}
+    \label{tab:training_config_school}
     \footnotesize
     \setlength{\tabcolsep}{4pt}
-    \renewcommand{\arraystretch}{1.15}
+    \renewcommand{\arraystretch}{1.0}
     \begin{revblock}
     \begin{tabular}{>{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{1.9cm} >{\raggedright\arraybackslash}p{2.2cm} >{\raggedright\arraybackslash}p{1.1cm} >{\raggedright\arraybackslash}p{2.2cm}}
         \toprule
@@ -122,8 +125,6 @@ All experiments were conducted on a workstation with an Intel Core i9-14900HX CP
         \bottomrule
     \end{tabular}
     \end{revblock}
-    \caption{\rev{Training configuration for the documented gesture branches.}}
-    \label{tab:training_config_school}
 \end{table}
 
 \rev{For the final deployed branch, the held-out WLASL30 test split contains 51 samples, of which 36 are classified correctly and 15 remain misclassified after reranking. The Random Forest branch does not use epochs because it is a tree-based classifier, whereas the temporal GRU comparison branch uses the documented 12-epoch training schedule from the reproduced configuration file.}
@@ -131,6 +132,7 @@ All experiments were conducted on a workstation with an Intel Core i9-14900HX CP
 \profresponse{The implementation section needed clearer training-set, test-set, misclassification, and epoch information for the classifier experiments.}{The revision adds a dedicated training-configuration table, explicitly records the 301 / 73 / 51 WLASL30 split, explains why the Random Forest branch has no epoch count, and states that the final held-out deployment result corresponds to 36 correct and 15 misclassified test samples.}
 
 \section{Results and Discussion}
+\subdesc{This section presents the main experimental results, evaluation metrics, qualitative evidence, and system-level interpretation of the final prototype.}
 \subsection{Datasets and Evaluation Protocol}
 Although the complete system is multimodal, the main quantitative experiments focus on the gesture-understanding branch. WLASL~\cite{li2020wlasl} is the primary training and evaluation benchmark. LibriSpeech~\cite{panayotov2015librispeech} supports speech verification with Whisper, and captioned sign video assets derived from DailyMoth-style resources support retrieval-based gesture rendering.
 
@@ -141,15 +143,15 @@ Table~\ref{tab:progress_school} summarizes both the main progression of the WLAS
 
 \begin{table}[H]
     \centering
-    \footnotesize
-    \input{tables/wlasl30_progression_table.tex}
     \caption{WLASL30 method progression.}
     \label{tab:progress_school}
+    \footnotesize
+    \input{tables/wlasl30_progression_table.tex}
 \end{table}
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.82\textwidth]{wlasl30_progression.pdf}
+    \includegraphics[width=0.93\textwidth]{wlasl30_progression.pdf}
     \caption{WLASL30 accuracy progression.}
     \label{fig:progression_school}
 \end{figure}
@@ -160,9 +162,11 @@ Several observations follow from this progression. First, architectural prestige
 \subsection{\rev{Summary Metrics from the Final Confusion-Matrix Outputs}}
 \begin{table}[H]
     \centering
+    \caption{\rev{Summary metrics computed from the final WLASL30 predictions after reranking.}}
+    \label{tab:summary_metrics_school}
     \footnotesize
     \setlength{\tabcolsep}{8pt}
-    \renewcommand{\arraystretch}{1.15}
+    \renewcommand{\arraystretch}{1.0}
     \begin{revblock}
     \begin{tabular}{lc}
         \toprule
@@ -178,8 +182,6 @@ Several observations follow from this progression. First, architectural prestige
         \bottomrule
     \end{tabular}
     \end{revblock}
-    \caption{\rev{Summary metrics computed from the final WLASL30 predictions after reranking.}}
-    \label{tab:summary_metrics_school}
 \end{table}
 
 \rev{These values confirm that the final deployed branch is not only accurate in top-1 terms, but also reasonably balanced at the macro level across the full label set. The macro recall is lower than the macro precision, which is consistent with the class-wise unevenness shown later in the recall figure and confusion analysis.}
@@ -198,17 +200,17 @@ The same pattern remains visible when the vocabulary size changes. Table~\ref{ta
 
 \begin{table}[H]
     \centering
-    \footnotesize
-    \input{tables/subset_scale_table.tex}
     \caption{WLASL subset comparison.}
     \label{tab:scale_school}
+    \footnotesize
+    \input{tables/subset_scale_table.tex}
 \end{table}
 
 Class-level evidence for the main WLASL30 benchmark is shown in Fig.~\ref{fig:distribution_recall_school}. The left panel reports the verified split composition after sample checking and frequency sorting. The right panel reports per-class recall on the final test split. Together, these two views show that the benchmark is not class-balanced and that performance remains uneven across the vocabulary. This is an important complement to overall accuracy because it reveals where the model is already reliable and where it still struggles.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.95\textwidth]{wlasl30_distribution_and_recall.pdf}
+    \makebox[\textwidth][c]{\includegraphics[width=1.12\textwidth]{wlasl30_distribution_and_recall.pdf}}
     \caption{WLASL30 class distribution and recall.}
     \label{fig:distribution_recall_school}
 \end{figure}
@@ -219,7 +221,7 @@ In addition to top-1 accuracy, the final classifier can also be examined through
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.84\textwidth]{wlasl30_pr_curves.pdf}
+    \makebox[\textwidth][c]{\includegraphics[width=1.12\textwidth]{wlasl30_pr_curves.pdf}}
     \caption{Precision-recall and confidence analysis.}
     \label{fig:pr_curves_school}
 \end{figure}
@@ -232,7 +234,7 @@ Figure~\ref{fig:confusion_school} presents the normalized confusion matrix for t
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.95\textwidth]{wlasl30_final_confusion.pdf}
+    \includegraphics[width=\textwidth]{wlasl30_final_confusion.pdf}
     \caption{Normalized confusion matrix.}
     \label{fig:confusion_school}
 \end{figure}
@@ -240,9 +242,11 @@ Figure~\ref{fig:confusion_school} presents the normalized confusion matrix for t
 
 \begin{table}[H]
     \centering
+    \caption{\rev{Representative misclassifications from the final WLASL30 test split.}}
+    \label{tab:misclass_school}
     \footnotesize
     \setlength{\tabcolsep}{5pt}
-    \renewcommand{\arraystretch}{1.15}
+    \renewcommand{\arraystretch}{1.0}
     \begin{revblock}
     \begin{tabular}{>{\raggedright\arraybackslash}p{2.2cm} >{\raggedright\arraybackslash}p{2.4cm} c c >{\raggedright\arraybackslash}p{4.0cm}}
         \toprule
@@ -257,8 +261,6 @@ Figure~\ref{fig:confusion_school} presents the normalized confusion matrix for t
         \bottomrule
     \end{tabular}
     \end{revblock}
-    \caption{\rev{Representative misclassifications from the final WLASL30 test split.}}
-    \label{tab:misclass_school}
 \end{table}
 
 \rev{The final test split contains 15 errors out of 51 samples. Three of those errors end in the class \textit{dark}, three end in \textit{what}, and two end in \textit{who}, which is consistent with a concentrated rather than uniform error pattern. The rerank stage improves the final score overall, but the error table also shows that a conservative rerank is still capable of making a harmful switch in a small number of cases.}
@@ -304,11 +306,9 @@ Quantitative evaluation is only one side of the project. The trained gesture rec
     \label{fig:qual_case_shirt_school}
 \end{figure}
 \FloatBarrier
-\rev{The \textit{shirt} case provides another stable deployed example and shows that the same interface can present prediction, confidence, and candidate information for clips that the backend already handles well.}
+\rev{The \textit{shirt} case provides another stable deployed example and shows that the same interface can present prediction and candidate information for clips that the backend already handles well.}
 
 \profresponse{The supervisor asked for the original qualitative output figure to be split into four figures and for each case to be fully detailed.}{The combined figure has been replaced by four separate deployed examples. Each figure is now paired with a direct explanation of whether it is a rerank-corrected case or a stable correct case and why it matters for interpreting the deployed system behavior.}
 
 \subsection{System Discussion}
-Taken together, the experiments and deployment results support the broader thesis objective of multimodal communication rather than only isolated sign classification. The gesture-understanding branch is the most extensively trained component, but it is not isolated from the rest of the system. Instead, it is connected to the speech-to-text, text-to-speech, and text-to-gesture modules and exposed through a unified user-facing application. When needed, spoken gesture feedback is realized by sending recognized text to the text-to-speech branch.
-
-Three conclusions follow from the complete implementation. First, benchmark consistency is essential: aligning WLASL metadata with the locally preserved corpus makes the results more meaningful and reproducible. Second, structured sign-aware representations matter more than generic model size in this project. Third, the final thesis contributes both a trained model and a complete deployed system, which keeps the research story aligned with the original proposal.
+Taken together, the experiments and deployment results support the broader thesis objective of multimodal communication rather than only isolated sign classification. The gesture-understanding branch is the most extensively trained component, but it remains connected to speech-to-text, text-to-speech, and text-to-gesture modules through one deployed interface. Overall, the implementation shows three main lessons: benchmark consistency improves reproducibility, structured sign-aware representations matter more than generic model size, and the final thesis contributes both a trained model and a working multimodal system aligned with the original proposal.
