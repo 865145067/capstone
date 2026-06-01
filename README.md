@@ -13,12 +13,13 @@ First runnable scaffold for a multimodal communication system.
    - `python pipelines/phase0_smoke_test.py`
    - Confirms YAML configs load and `artifacts/` + `artifacts/exports/` exist.
 
-2b. **Datasets on D: (thesis-sized subset)** — downloads LibriSpeech + HF WLASL + git metadata repos to `D:/capstone_data` (see `DATA_LAYOUT.txt` there after run):
+2b. **Download the thesis-sized dataset subset** — choose a local data root on your machine (for example `~/capstone_data`, `/data/capstone_data`, or `D:/capstone_data`) and replace `<CAPSTONE_DATA_ROOT>` below:
    - `pip install -r requirements.txt`
-   - `python pipelines/download_capstone_data.py`
+   - `python pipelines/download_capstone_data.py --root <CAPSTONE_DATA_ROOT>`
    - Requires **Git** in `PATH` for shallow clones; first run may take a long time (~7 GB LibriSpeech + HF snapshot).
-   - **Watch progress in a second terminal** (read-only; does not affect the downloader): `python pipelines/monitor_download_progress.py --root D:/capstone_data`
-   - Auto-exit when the download script finishes: `python pipelines/monitor_download_progress.py --root D:/capstone_data --wait`
+   - **Watch progress in a second terminal** (read-only; does not affect the downloader): `python pipelines/monitor_download_progress.py --root <CAPSTONE_DATA_ROOT>`
+   - Auto-exit when the download script finishes: `python pipelines/monitor_download_progress.py --root <CAPSTONE_DATA_ROOT> --wait`
+   - After the download finishes, update the project configs so every local `data_root` / dataset path points to your chosen `<CAPSTONE_DATA_ROOT>` instead of the author's machine-specific paths.
 
 3. Run API server:
    - `python main.py` (host/port from `configs/runtime_config.yaml`: `api_host`, `api_port`)
@@ -36,6 +37,8 @@ First runnable scaffold for a multimodal communication system.
 | `configs/speech_config.yaml` | Whisper `model_name`, `language`, `device`, optional `checkpoint_path` for future custom ASR |
 | `configs/gesture_config.yaml` | `dataset_name` (`aslcitizen` / `wlasl` / `msasl`), `data_root`, `checkpoint_path`, training hyperparameters |
 | `configs/generation_config.yaml` | `data_root`, `checkpoint_path`, text/pose limits |
+
+**Important for other machines:** the sample config files in this repo were developed on one local environment, so any absolute dataset paths must be changed to paths that exist on your own machine before running training or demos.
 
 **Minimum success criteria (for thesis experiments):** speech — Whisper produces a sensible transcript on a short test clip; gesture — after model integration, report accuracy on a held-out split; generation — after integration, a playable video under `artifacts/exports/`. Default isolated-sign dataset target: **ASL Citizen** (set `gesture_config.data_root` when data is downloaded).
 
@@ -66,8 +69,7 @@ Replace placeholder methods in `services/` with real model inference and data pi
 - T2G lexicon coverage report:
   - `python pipelines/t2g_lexicon_coverage.py`
   - Writes `artifacts/reports/t2g_lexicon_coverage.json` (missing tokens per sentence)
-- Gradio visualization:
-  - Open tab `T2G Repro Dashboard` and click `Run coverage + repro` to see PASS/FAIL.
+- Review the generated JSON reports under `artifacts/reports/` for reproducibility status and missing-token details.
 
 ## SSVP-SLT on WSL (gesture → text)
 
